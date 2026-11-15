@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Notenapp</title>
+<!-- PWA / Home Screen -->
+<meta name="theme-color" content="#2d6cdf">
+<meta name="apple-mobile-web-app-title" content="Notenapp">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+  --accent:#2d6cdf; --accent-dark:#1f4fa8; --bg:#f4f6fa; --card:#ffffff;
+  --border:#d7dce5; --text:#1f2430; --muted:#6b7280; --danger:#d64545; --ok:#2e9e5b;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+button{font-family:inherit;cursor:pointer;}
+input{font-family:inherit;}
+.hidden{display:none !important;}
+
+/* ---------- Lock screen ---------- */
+#lockScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.lockBox{background:var(--card);border-radius:16px;padding:32px;max-width:380px;width:100%;
+  box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center;}
+.lockBox h1{font-size:22px;margin:0 0 4px;}
+.lockBox p{color:var(--muted);font-size:14px;margin:0 0 20px;}
+.lockBox input[type=password], .lockBox input[type=text]{
+  width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;
+  font-size:16px;margin-bottom:10px;}
+.btn{display:inline-block;padding:11px 18px;border-radius:10px;border:none;
+  background:var(--accent);color:#fff;font-size:15px;font-weight:600;}
+.btn:active{background:var(--accent-dark);}
+.btn.secondary{background:#eef1f7;color:var(--text);}
+.btn.danger{background:var(--danger);color:#fff;}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px;}
+.btn.full{width:100%;}
+.lockMsg{font-size:13px;color:var(--danger);min-height:18px;margin-top:4px;}
+.lockLink{font-size:13px;color:var(--accent);margin-top:14px;display:inline-block;}
+
+/* ---------- App shell ---------- */
+#app{display:flex;flex-direction:column;min-height:100vh;}
+header.topbar{background:var(--card);border-bottom:1px solid var(--border);
+  padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  position:sticky;top:0;z-index:20;}
+header.topbar h1{font-size:18px;margin:0 10px 0 0;white-space:nowrap;}
+.meta-row{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.meta-row label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:2px;}
+.meta-row input{padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:88px;}
+.meta-row select{padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:13px;}
+.topActions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
+
+nav.tabs{display:flex;gap:4px;background:var(--card);padding:6px 10px;overflow-x:auto;
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:19;}
+nav.tabs button{padding:9px 14px;border:none;background:transparent;border-radius:10px;
+  font-size:14px;color:var(--muted);font-weight:600;white-space:nowrap;}
+nav.tabs button.active{background:var(--accent);color:#fff;}
+
+main{flex:1;padding:16px;max-width:1400px;width:100%;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;}
+.card h2{font-size:16px;margin:0 0 12px;}
+.card h3{font-size:14px;margin:0 0 8px;color:var(--muted);}
+.muted{color:var(--muted);font-size:13px;}
+
+/* students */
+.studentRow{display:flex;gap:8px;align-items:center;margin-bottom:6px;}
+.studentRow input{flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;}
+.studentRow .idx{width:26px;color:var(--muted);font-size:13px;text-align:right;flex:none;}
+
+/* weighting */
+.weightGroup{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px;}
+.weightField{display:flex;flex-direction:column;gap:4px;}
+.weightField label{font-size:12px;color:var(--muted);}
+.weightField input{width:90px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;}
+.weightField input:disabled{background:#f1f3f7;color:var(--muted);}
+.activeCb{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:6px;font-weight:400;white-space:nowrap;}
+.weightStatus{font-size:13px;font-weight:600;}
+.weightStatus.ok{color:var(--ok);}
+.weightStatus.bad{color:var(--danger);}
+.toggleRow{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:14px;}
+
+/* grade tables */
+.tableScroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:10px;}
+table.gradeTable{border-collapse:collapse;width:100%;font-size:13px;min-width:680px;}
+table.gradeTable th, table.gradeTable td{border:1px solid var(--border);padding:6px 7px;text-align:center;white-space:nowrap;}
+table.gradeTable thead th{background:#eef2f9;position:sticky;top:0;}
+table.gradeTable td.name{text-align:left;font-weight:600;background:#fbfcfe;position:sticky;left:0;}
+table.gradeTable th.catHead{background:#dfe7f7;font-size:12px;}
+table.gradeTable input.gradeInput{width:48px;padding:5px;border:1px solid var(--border);border-radius:6px;text-align:center;font-size:13px;}
+table.gradeTable .avgCell{background:#f6f8fc;font-weight:600;}
+table.gradeTable .totalCell{background:#e8f2ea;font-weight:700;color:var(--ok);}
+.colHeadWrap{display:flex;align-items:center;gap:4px;justify-content:center;}
+.removeColBtn{background:none;border:none;color:var(--danger);font-size:13px;font-weight:700;cursor:pointer;line-height:1;}
+.addColBtn{margin-top:6px;}
+
+/* pdf tab */
+.pdfOptions{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px;align-items:center;}
+.pdfOptions label{font-size:14px;display:flex;align-items:center;gap:6px;}
+
+footer.note{padding:14px;text-align:center;color:var(--muted);font-size:12px;}
+
+/* ---------- Sortierbarer Namenskopf ---------- */
+.nameHead { cursor: pointer; user-select: none; white-space: nowrap; }
+.nameHead:hover { background: #dde4f0; }
+.nameHead .sortArrow { font-size: 10px; color: var(--muted); margin-left: 3px; }
+.nameHead.sorted .sortArrow { color: var(--accent); }
+.gradeTableControls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.nameOrderBtn { font-size: 12px; padding: 4px 10px; }
+
+/* ---------- Editierbarer Spalten-Header ---------- */
+.colLabelInput {
+  display: block; width: 100%; box-sizing: border-box;
+  padding: 3px 5px; border: 1px solid transparent; border-radius: 5px;
+  font-size: 11px; font-family: inherit; text-align: center;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.colLabelInput:hover, .colLabelInput:focus {
+  border-color: var(--border); background: var(--card); outline: none; cursor: text;
+}
+input[type="date"].colLabelInput { min-width: 118px; }
+textarea.colLabelInput {
+  resize: none; overflow: hidden; line-height: 1.35; text-align: left;
+  min-height: 34px; min-width: 90px; white-space: pre-wrap;
+}
+
+/* ---------- Kommentar-Marker (Excel-Style) ---------- */
+.gradeCell { position: relative; }
+.commentDot {
+  position: absolute; top: 0; right: 0; width: 0; height: 0;
+  border-style: solid; border-width: 0 8px 8px 0;
+  border-color: transparent transparent transparent transparent;
+  cursor: pointer; transition: border-color .12s;
+}
+.commentDot.has { border-color: transparent #f59e0b transparent transparent; }
+.gradeCell:hover .commentDot:not(.has) { border-color: transparent #d1d5db transparent transparent; }
+
+/* ---------- Kommentar-Tooltip ---------- */
+#commentTooltip {
+  position: fixed; z-index: 400; pointer-events: none;
+  background: #fffbe0; border: 1px solid #f59e0b; border-radius: 8px;
+  padding: 8px 10px; font-size: 12px; max-width: 240px; min-width: 100px;
+  line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  box-shadow: 0 2px 10px rgba(0,0,0,.18);
+}
+
+/* ---------- Kommentar-Editor ---------- */
+#commentEditor {
+  position: fixed; z-index: 350;
+  background: var(--card); border: 1px solid #f59e0b; border-radius: 12px;
+  padding: 14px; box-shadow: 0 4px 24px rgba(0,0,0,.22); width: 270px;
+}
+#commentEditor label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+#commentEditor textarea {
+  width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 13px; resize: vertical; font-family: inherit; min-height: 80px; box-sizing: border-box;
+}
+
+/* ---------- Import Modal ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;
+  align-items:center;justify-content:center;z-index:200;padding:16px;}
+.modal-box{background:var(--card);border-radius:16px;padding:24px;
+  max-width:660px;width:100%;max-height:90vh;overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal-box h2{margin:0 0 6px;font-size:18px;}
+#importPreviewTable td{padding:4px 8px;border:1px solid var(--border);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
+#importPreviewTable tr:first-child td.hdr{background:#eef2f9;font-weight:600;}
+
+/* ---------- Print ---------- */
+#printArea{display:none;}
+@media print{
+  #app, #lockScreen{display:none !important;}
+  #printArea{display:block !important;}
+  @page{size:A4 portrait;margin:14mm;}
+  body{background:#fff;}
+  .printHeader{margin-bottom:10px;}
+  .printHeader h1{font-size:18px;margin:0 0 2px;}
+  .printHeader .sub{font-size:12px;color:#555;}
+  .printMetaTable{font-size:11px;margin-bottom:10px;border-collapse:collapse;}
+  .printMetaTable td{padding:2px 8px 2px 0;}
+  table.printTable{width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:18px;}
+  table.printTable th, table.printTable td{border:1px solid #999;padding:4px 5px;text-align:center;}
+  table.printTable thead{display:table-header-group;}
+  table.printTable tr{page-break-inside:avoid;}
+  table.printTable td.name{text-align:left;}
+  table.printTable th.catHead{background:#e3e3e3;}
+  table.printTable .totalCell{font-weight:700;}
+  .printSectionTitle{font-size:14px;font-weight:700;margin:14px 0 6px;border-bottom:2px solid #333;padding-bottom:3px;}
+  .printFootnote{font-size:9.5px;color:#666;margin-top:4px;}
+  .pageBreak{page-break-before:always;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOCK SCREEN ===================== -->
+<div id="lockScreen">
+  <div class="lockBox">
+    <h1>🔒 Notenapp</h1>
+    <p id="lockSubtitle">Es werden keine Daten dauerhaft auf diesem Gerät gespeichert. Importiere eine
+      vorhandene verschlüsselte Datei oder beginne eine neue Klasse. Nach jeder Änderung bitte erneut
+      exportieren, um nichts zu verlieren.</p>
+
+    <div id="lockImportMode">
+      <h3 style="text-align:left;margin:0 0 6px;">Vorhandene Datei öffnen</h3>
+      <input type="file" id="importFileLock" accept="application/json,.json" style="margin-bottom:10px;width:100%;">
+      <input type="password" id="pwImportLock" placeholder="Passwort der Datei">
+      <button class="btn full" id="btnImportLock">Datei entschlüsseln & öffnen</button>
+      <div class="lockMsg" id="importLockMsg"></div>
+    </div>
+
+    <hr style="margin:20px 0;border:none;border-top:1px solid var(--border);">
+
+    <div id="lockCreateMode">
+      <h3 style="text-align:left;margin:0 0 6px;">Neue Klasse beginnen</h3>
+      <input type="password" id="pwNew1" placeholder="Neues Passwort">
+      <input type="password" id="pwNew2" placeholder="Passwort bestätigen">
+      <button class="btn full secondary" id="btnCreate">Neu anlegen & starten</button>
+      <div class="lockMsg" id="createMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <h1>📊 Notenapp</h1>
+    <div class="meta-row">
+      <label>Klasse<input id="metaKlasse" placeholder="z.B. bk1"></label>
+      <label>Fach<input id="metaFach" placeholder="z.B. Bk"></label>
+      <label>Kürzel<input id="metaKuerzel" placeholder="z.B. Ke"></label>
+      <label>Jahrgang<input id="metaJahrgang" placeholder="z.B. 25-27"></label>
+      <label>Notensystem
+        <select id="metaNotensystem">
+          <option value="oberstufe">Oberstufe (0–15 Punkte)</option>
+          <option value="unterstufe">Unterstufe (1–6 Noten)</option>
+        </select>
+      </label>
+      <label>Dateiname (ohne Endung)
+        <input type="text" id="currentFilename" placeholder="Notenapp_Noten_2026-06-28" style="width:200px;">
+      </label>
+    </div>
+    <div class="topActions">
+      <span id="unsavedBadge" class="muted hidden" style="font-size:12px;color:var(--danger);font-weight:700;">● ungesichert</span>
+      <button class="btn small secondary" id="btnChangePw">🔑 Passwort ändern</button>
+      <button class="btn small danger" id="btnLock">✖️ Schließen</button>
+      <button class="btn small" id="btnExport" style="background:var(--ok);">💾 Verschlüsselt exportieren</button>
+      <button class="btn small secondary" id="btnExportExcel" title="Unverschlüsselter Klartext-Export aller Daten als Excel-Datei">📤 Unverschlüsselt als Excel</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="schueler" class="active">Schüler</button>
+    <button data-tab="gewichtung">Gewichtung</button>
+    <button data-tab="hj1">Noten HJ 1</button>
+    <button data-tab="hj2">Noten HJ 2</button>
+    <button data-tab="pdf">Übersicht & PDF</button>
+    <button data-tab="hilfe">❓ Hilfe</button>
+  </nav>
+
+  <main>
+    <!-- SCHÜLER -->
+    <section id="tab-schueler" class="card">
+      <h2>Schülerinnen & Schüler</h2>
+      <p class="muted">Diese Liste gilt für beide Halbjahre.</p>
+      <div id="studentList"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn secondary" id="btnAddStudent">+ Schüler hinzufügen</button>
+        <button class="btn secondary" id="btnImportStudents">📋 Aus Datei importieren</button>
+        <input type="file" id="importStudentFile" accept=".csv,.xlsx,.pdf,.txt" style="display:none;">
+      </div>
+      <p class="muted" style="margin:6px 0 0;font-size:11px;">Import unterstützt: CSV, Excel (.xlsx), PDF (einfache Exportdateien)</p>
+    </section>
+
+    <!-- GEWICHTUNG -->
+    <section id="tab-gewichtung" class="card hidden">
+      <h2>Gewichtung</h2>
+      <div class="toggleRow">
+        <input type="checkbox" id="sameWeighting" checked>
+        <label for="sameWeighting">Gleiche Gewichtung für beide Halbjahre verwenden</label>
+      </div>
+
+      <p class="muted">Über die Kästchen „Teil der Leistungsmessung" kannst du Kategorien abwählen, die du nicht verwendest (z.B. keine mündliche Note). Sie verschwinden dann aus der Notentabelle und aus der Gewichtung des jeweiligen Halbjahrs.</p>
+
+      <div id="weightHJ1Block">
+        <h3 id="weightHJ1Title">Gewichtung (gilt für HJ 1 + HJ 2)</h3>
+        <div class="weightGroup">
+          <div class="weightField"><label>Ø praktisch (%)</label><input type="number" min="0" max="100" id="w1_p">
+            <label class="activeCb"><input type="checkbox" id="w1_p_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><label>Ø mündlich (%)</label><input type="number" min="0" max="100" id="w1_m">
+            <label class="activeCb"><input type="checkbox" id="w1_m_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><label>Ø schriftlich (%)</label><input type="number" min="0" max="100" id="w1_s">
+            <label class="activeCb"><input type="checkbox" id="w1_s_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><span class="weightStatus" id="w1_status">—</span></div>
+        </div>
+      </div>
+
+      <div id="weightHJ2Block" class="hidden">
+        <h3>Gewichtung HJ 2</h3>
+        <div class="weightGroup">
+          <div class="weightField"><label>Ø praktisch (%)</label><input type="number" min="0" max="100" id="w2_p">
+            <label class="activeCb"><input type="checkbox" id="w2_p_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><label>Ø mündlich (%)</label><input type="number" min="0" max="100" id="w2_m">
+            <label class="activeCb"><input type="checkbox" id="w2_m_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><label>Ø schriftlich (%)</label><input type="number" min="0" max="100" id="w2_s">
+            <label class="activeCb"><input type="checkbox" id="w2_s_active" checked> Teil der Leistungsmessung</label></div>
+          <div class="weightField"><span class="weightStatus" id="w2_status">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTEN HJ1 / HJ2 -->
+    <section id="tab-hj1" class="card hidden">
+      <div class="gradeTableControls">
+        <h2 style="margin:0;">Noten – Halbjahr 1</h2>
+        <button class="btn secondary small nameOrderBtn" id="nameOrderBtn">⇄ Nachname zuerst</button>
+      </div>
+      <div class="tableScroll"><table class="gradeTable" id="gradeTable_hj1"></table></div>
+    </section>
+    <section id="tab-hj2" class="card hidden">
+      <div class="gradeTableControls">
+        <h2 style="margin:0;">Noten – Halbjahr 2</h2>
+        <button class="btn secondary small nameOrderBtn" id="nameOrderBtn2">⇄ Nachname zuerst</button>
+      </div>
+      <div class="tableScroll"><table class="gradeTable" id="gradeTable_hj2"></table></div>
+    </section>
+
+    <!-- PDF -->
+    <section id="tab-pdf" class="card hidden">
+      <h2>Übersicht & PDF-Export</h2>
+      <div class="pdfOptions">
+        <label><input type="checkbox" id="pdfHJ1" checked> Halbjahr 1</label>
+        <label><input type="checkbox" id="pdfHJ2" checked> Halbjahr 2</label>
+        <label><input type="checkbox" id="pdfDetails"> Einzelnoten anzeigen (statt nur Durchschnitte)</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="btnPrint">🖨️ Drucken</button>
+        <button class="btn secondary" id="btnPdf">📄 PDF erzeugen</button>
+      </div>
+      <p class="muted" style="margin-top:10px;">"Drucken" öffnet den Systemdruckdialog (dort kann auch als PDF gesichert werden). "PDF erzeugen" erstellt direkt eine PDF-Datei zum Speichern – ganz ohne Druckdialog.</p>
+
+      <h3 style="margin-top:20px;">Vorschau (Bildschirm)</h3>
+      <div id="previewArea"></div>
+    </section>
+
+    <!-- HILFE -->
+    <section id="tab-hilfe" class="card hidden">
+      <h2>Hilfe & Erste Schritte</h2>
+
+      <h3 style="margin-top:8px;">📱 Installation auf dem iPad / iPhone</h3>
+      <ol style="line-height:1.8;padding-left:20px;">
+        <li>Die App-Adresse <strong>https://app-laden.github.io/notenapp/</strong> in Safari öffnen.</li>
+        <li>Teilen □↑ → <strong>„Zum Home-Bildschirm"</strong> (ggf. „Als Web-App öffnen" eingeschaltet lassen) → Hinzufügen.</li>
+        <li>Danach nur noch über das Symbol auf dem Home-Bildschirm starten.</li>
+      </ol>
+
+      <h3 style="margin-top:16px;">🖥️ Installation auf dem Mac</h3>
+      <ol style="line-height:1.8;padding-left:20px;">
+        <li>Die App-Adresse in Safari öffnen.</li>
+        <li>Ablage → „Zum Dock hinzufügen" (ab macOS Sonoma) oder Lesezeichen anlegen.</li>
+      </ol>
+
+      <h3 style="margin-top:16px;">🔄 App aktualisieren</h3>
+      <p style="line-height:1.7;margin:4px 0 8px;">
+        Sobald eine neue Version bereit ist, erscheint beim nächsten Start mit Internet eine grüne Leiste oben – einfach antippen.
+      </p>
+
+      <h3 style="margin-top:16px;">📂 Neue Klasse anlegen</h3>
+      <ol style="line-height:1.8;padding-left:20px;">
+        <li>Auf <strong>Sperren</strong> tippen (Passwort verlassen).</li>
+        <li>Im Anmeldebildschirm <strong>„Neue Klasse erstellen"</strong> wählen, Passwort vergeben.</li>
+        <li>Klassendaten eingeben (Klasse, Fach, Kürzel, Jahrgang).</li>
+        <li>Schülerinnen & Schüler im Tab <em>Schüler</em> eintragen.</li>
+        <li>Regelmäßig mit <strong>Speichern (🔒)</strong> in iCloud sichern.</li>
+      </ol>
+
+      <h3 style="margin-top:16px;">📤 Klasse öffnen & speichern</h3>
+      <p style="line-height:1.7;margin:4px 0 8px;">
+        Über <strong>Öffnen (📂)</strong> in der Kopfzeile eine verschlüsselte <code>.json</code>-Datei importieren und das Passwort eingeben.
+        Nach Änderungen mit <strong>Speichern (🔒)</strong> exportieren – iOS zeigt dann „In Dateien sichern", wo du den iCloud-Ordner wählen kannst.
+        Liegt dort schon eine gleichnamige Datei, fragt iOS „Ersetzen?" – einfach bestätigen.
+      </p>
+
+      <h3 style="margin-top:16px;">📊 Excel-Export</h3>
+      <p style="line-height:1.7;margin:4px 0 8px;">
+        Im Tab <em>Übersicht & PDF</em> gibt es den Button <strong>Excel exportieren</strong>.
+        Achtung: Diese Datei ist <strong>nicht verschlüsselt</strong> – nur für den eigenen Gebrauch und nicht zur dauerhaften Ablage gedacht.
+      </p>
+
+      <h3 style="margin-top:16px;">🔐 Sicherheitshinweise</h3>
+      <ul style="line-height:1.8;padding-left:20px;">
+        <li>Alle Daten werden <strong>nur im RAM</strong> gehalten – beim Schließen des Tabs sind sie weg.</li>
+        <li>Gespeicherte Dateien sind mit AES-256 verschlüsselt (PBKDF2 + AES-GCM).</li>
+        <li>Ohne das richtige Passwort sind die Daten nicht lesbar.</li>
+        <li>Passwort vergessen = Daten unwiederbringlich verloren. Bitte sicher notieren.</li>
+        <li>Jede Klasse hat eine eigene <code>.json</code>-Datei – so lassen sich viele Klassen übersichtlich verwalten.</li>
+      </ul>
+
+      <h3 style="margin-top:16px;">💡 Tipps</h3>
+      <ul style="line-height:1.8;padding-left:20px;">
+        <li>Dateinamen können in der Kopfzeile direkt bearbeitet werden (ohne Dateiendung).</li>
+        <li>Im Tab <em>Gewichtung</em> kann für HJ 1 und HJ 2 dieselbe oder eine unterschiedliche Gewichtung gesetzt werden.</li>
+        <li>Noten können als Dezimalzahl (z. B. 1,7) oder als Komma-Wert (z. B. 2,3) eingegeben werden.</li>
+        <li>Nicht benötigte Notenkategorien (Praktisch / Mündlich / Schriftlich) lassen sich in der Gewichtung deaktivieren.</li>
+      </ul>
+
+      <h3 style="margin-top:16px;">🔒 Datenschutz</h3>
+      <p style="line-height:1.7;margin:4px 0 8px;">
+        Alle Eingaben (Schüler, Noten, Kommentare) bleiben ausschließlich auf diesem Gerät – es werden keine Daten an einen Server übertragen. Die App wird bei GitHub Pages gehostet; GitHub verarbeitet beim Seitenaufruf technische Daten (z. B. IP-Adresse) gemäß der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" style="color:var(--accent)">GitHub-Datenschutzerklärung</a>.
+      </p>
+
+      <h3 style="margin-top:16px;">ℹ️ Über diese App</h3>
+      <p style="line-height:1.7;margin:4px 0 8px;">
+        Private, kostenlose App ohne Werbung.<br>
+        Kontakt und Rückmeldungen: <a href="https://github.com/app-laden" target="_blank" style="color:var(--accent)">github.com/app-laden</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="note">Alle Daten werden lokal und verschlüsselt auf diesem Gerät gespeichert.</footer>
+</div>
+
+<!-- ===================== KOMMENTAR-TOOLTIP ===================== -->
+<div id="commentTooltip" class="hidden"></div>
+
+<!-- ===================== KOMMENTAR-EDITOR ===================== -->
+<div id="commentEditor" class="hidden">
+  <label>💬 Kommentar</label>
+  <textarea id="commentTextarea" placeholder="Kommentar eingeben…"></textarea>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px;">
+    <button class="btn small danger" id="commentDelete">Löschen</button>
+    <button class="btn small secondary" id="commentClose">Abbrechen</button>
+    <button class="btn small" id="commentSave">Speichern</button>
+  </div>
+</div>
+
+<!-- ===================== IMPORT MODAL ===================== -->
+<div id="importModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h2>📋 Namensliste importieren</h2>
+    <p class="muted" id="importInfoText" style="margin:0 0 14px;font-size:13px;"></p>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;">
+      <input type="checkbox" id="importSkipHeader"> Erste Zeile ist Kopfzeile (überspringen)
+    </label>
+
+    <div id="importColMapArea" style="margin-bottom:12px;"></div>
+
+    <div style="overflow-x:auto;max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:14px;">
+      <table id="importPreviewTable" style="border-collapse:collapse;font-size:12px;width:100%;"></table>
+    </div>
+
+    <div style="margin-bottom:16px;font-size:13px;">
+      <strong>Bestehende Schülerliste:</strong><br>
+      <label style="margin-right:16px;"><input type="radio" name="importMode" value="append" checked> Ergänzen (neue Schüler hinzufügen)</label>
+      <label><input type="radio" name="importMode" value="replace"> Ersetzen (Liste komplett neu anlegen)</label>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn secondary" id="importCancel">Abbrechen</button>
+      <button class="btn" id="importConfirm">Importieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- print target -->
+<div id="printArea"></div>
+
+<script>
+/* ===================== Notenapp – app.js =====================
+   Reines Vanilla-JS, keine externen Bibliotheken, läuft offline.
+   Datenhaltung: ausschließlich im Speicher (RAM) der laufenden Seite.
+   Persistenz: NUR über manuellen, AES-GCM-verschlüsselten Export/Import.
+   ============================================================== */
+
+(() => {
+  "use strict";
+
+  /* ---------------- Hilfsfunktionen ---------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+  function round1(n) { return Math.round(n * 10) / 10; }
+
+  function average(values) {
+    const nums = values.filter(v => v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v)))
+                        .map(Number);
+    if (nums.length === 0) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  /* ---------------- Krypto (AES-GCM + PBKDF2) ---------------- */
+  function bufToB64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+  function b64ToBuf(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  async function deriveKey(password, saltBytes) {
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: saltBytes, iterations: 150000, hash: "SHA-256" },
+      keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+  async function encryptState(obj, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(password, salt);
+    const plaintext = new TextEncoder().encode(JSON.stringify(obj));
+    const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+    return {
+      app: "notenapp", v: 1,
+      salt: bufToB64(salt), iv: bufToB64(iv), data: bufToB64(cipher)
+    };
+  }
+  async function decryptState(payload, password) {
+    const salt = b64ToBuf(payload.salt);
+    const iv = b64ToBuf(payload.iv);
+    const key = await deriveKey(password, salt);
+    const cipherBuf = b64ToBuf(payload.data);
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBuf);
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+  }
+
+  /* ---------------- Datenmodell ---------------- */
+  function emptyState() {
+    return {
+      meta: { klasse: "", fach: "", kuerzel: "", jahrgang: "", notensystem: "oberstufe" },
+      students: [],
+      weighting: {
+        same: true,
+        hj1: { p: 50, m: 20, s: 30, active: { p: true, m: true, s: true } },
+        hj2: { p: 50, m: 20, s: 30, active: { p: true, m: true, s: true } }
+      },
+      grades: {
+        hj1: { p: [], m: [], s: [] },
+        hj2: { p: [], m: [], s: [] }
+      }
+    };
+  }
+
+  const CAT_LABEL = { p: "Praktische Arbeiten", m: "Mündliche Leistung", s: "Schriftliche Arbeiten" };
+  const CAT_SHORT = { p: "Prakt.", m: "Mdl.", s: "Schriftl." };
+  const CAT_AVG_LABEL = { p: "Ø praktisch", m: "Ø mündlich", s: "Ø schriftlich" };
+  const CAT_AVG_SHORT = { p: "Ø prakt.", m: "Ø mündl.", s: "Ø schriftl." };
+
+  /* Notenskala je System: Oberstufe = 0-15 Punkte, Unterstufe = 1-6 Schulnoten */
+  function gradeScale() {
+    if (state && state.meta && state.meta.notensystem === "unterstufe") return { min: 1, max: 6 };
+    return { min: 0, max: 15 };
+  }
+  function scaleLabel() {
+    return state && state.meta && state.meta.notensystem === "unterstufe"
+      ? "1–6 (Unterstufe, Schulnoten)"
+      : "0–15 Punkte (Oberstufe)";
+  }
+
+  /* ---------------- App-Zustand (nur RAM) ---------------- */
+  let state = null;
+  let sessionPassword = null;
+  let dirty = false;
+
+  // Anzeigeeinstellungen (nicht verschlüsselt, nur für diese Sitzung)
+  const viewState = {
+    nameOrder: "vn",   // "vn" = Vorname Nachname, "nv" = Nachname Vorname
+    sortBy: null,      // "vorname" | "nachname" | null
+    sortDir: "asc"     // "asc" | "desc"
+  };
+
+  function markDirty() {
+    dirty = true;
+    $("#unsavedBadge").classList.remove("hidden");
+  }
+  function markClean() {
+    dirty = false;
+    $("#unsavedBadge").classList.add("hidden");
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  /* ---------------- Lock-Screen Logik ---------------- */
+  function showLock() {
+    $("#lockScreen").classList.remove("hidden");
+    $("#app").classList.add("hidden");
+  }
+  function showApp() {
+    $("#lockScreen").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    renderAll();
+  }
+
+  $("#btnCreate").addEventListener("click", () => {
+    const p1 = $("#pwNew1").value, p2 = $("#pwNew2").value;
+    const msg = $("#createMsg");
+    if (!p1 || p1.length < 4) { msg.textContent = "Passwort muss mind. 4 Zeichen haben."; return; }
+    if (p1 !== p2) { msg.textContent = "Passwörter stimmen nicht überein."; return; }
+    msg.textContent = "";
+    state = emptyState();
+    sessionPassword = p1;
+    markClean();
+    showApp();
+    $("#currentFilename").value = defaultFileBase();
+  });
+
+  $("#btnImportLock").addEventListener("click", async () => {
+    const fileInput = $("#importFileLock");
+    const pw = $("#pwImportLock").value;
+    const msg = $("#importLockMsg");
+    msg.textContent = "";
+    if (!fileInput.files.length) { msg.textContent = "Bitte zuerst eine Datei auswählen."; return; }
+    if (!pw) { msg.textContent = "Bitte Passwort eingeben."; return; }
+    try {
+      const text = await fileInput.files[0].text();
+      const payload = JSON.parse(text);
+      if (!payload || payload.app !== "notenapp" || !payload.data) {
+        msg.textContent = "Das ist keine gültige Notenapp-Datei.";
+        return;
+      }
+      const decoded = await decryptState(payload, pw);
+      state = migrateState(decoded);
+      sessionPassword = pw;
+      markClean();
+      showApp();
+      // Den Dateinamen der geöffneten Datei (ohne Endung) als aktuellen Dateinamen
+      // übernehmen, damit beim nächsten Speichern derselbe Name angeboten wird.
+      $("#currentFilename").value = fileInput.files[0].name.replace(/\.json$/i, "");
+    } catch (err) {
+      console.error(err);
+      msg.textContent = "Falsches Passwort oder beschädigte Datei.";
+    }
+  });
+
+  function migrateState(s) {
+    const fresh = emptyState();
+    const sw = s.weighting || {};
+    function mergeHj(freshHj, savedHj) {
+      savedHj = savedHj || {};
+      return Object.assign({}, freshHj, savedHj, {
+        active: Object.assign({}, freshHj.active, savedHj.active || {})
+      });
+    }
+    return Object.assign(fresh, s, {
+      meta: Object.assign(fresh.meta, s.meta || {}),
+      weighting: Object.assign(fresh.weighting, sw, {
+        hj1: mergeHj(fresh.weighting.hj1, sw.hj1),
+        hj2: mergeHj(fresh.weighting.hj2, sw.hj2)
+      }),
+      grades: Object.assign(fresh.grades, s.grades || {})
+    });
+  }
+
+  $("#btnLock").addEventListener("click", () => {
+    if (dirty && !confirm("Es gibt ungesicherte Änderungen. Trotzdem schließen und Daten aus dem Speicher entfernen?")) {
+      return;
+    }
+    state = null;
+    sessionPassword = null;
+    markClean();
+    $("#pwImportLock").value = "";
+    $("#importFileLock").value = "";
+    $("#pwNew1").value = "";
+    $("#pwNew2").value = "";
+    showLock();
+  });
+
+  $("#btnChangePw").addEventListener("click", () => {
+    const p1 = prompt("Neues Passwort:");
+    if (!p1) return;
+    if (p1.length < 4) { alert("Passwort muss mind. 4 Zeichen haben."); return; }
+    const p2 = prompt("Neues Passwort bestätigen:");
+    if (p1 !== p2) { alert("Passwörter stimmen nicht überein."); return; }
+    sessionPassword = p1;
+    markDirty();
+    alert("Passwort geändert. Beim nächsten Export wird die Datei mit dem neuen Passwort verschlüsselt.");
+  });
+
+  function defaultFileBase(suffix) {
+    const klasse = (state.meta.klasse || "Notenapp").replace(/[^a-z0-9_-]+/gi, "_");
+    const date = new Date().toISOString().slice(0, 10);
+    return `${klasse}_Noten_${date}${suffix || ""}`;
+  }
+
+  // Liest den Dateinamen aus dem Kopfzeilen-Feld (ohne evtl. eingegebene Endung)
+  // und liefert einen Fallback, falls das Feld leer ist.
+  function currentFileBase(fallbackSuffix) {
+    const field = $("#currentFilename");
+    let name = field.value.trim();
+    name = name.replace(/\.(json|xlsx)$/i, "");
+    if (!name) name = defaultFileBase(fallbackSuffix);
+    field.value = name;
+    return name;
+  }
+
+  // Hängt die korrekte Endung an einen Basisnamen an.
+  function withExt(base, ext) {
+    return `${base}.${ext}`;
+  }
+
+  // Speichert eine Datei mit der bestmöglichen Methode für den jeweiligen Browser:
+  // 1. Web Share API  → nur iOS: öffnet natives Teilen-Menü ("In Dateien sichern" → iCloud etc.)
+  // 2. showSaveFilePicker → Desktop Chrome/Edge: nativer Speichern-Dialog mit Ordnerwahl
+  // 3. Anker-Download   → Fallback: Datei landet im Standard-Download-Ordner
+  // Gibt true zurück wenn erfolgreich, false wenn der Nutzer abgebrochen hat.
+
+  // Erkennt echte iOS-Geräte (iPhone/iPad) – auch iPad im Desktop-Modus (MacIntel + Touch)
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  async function saveFile(blob, filename) {
+    // Web Share API – nur auf iOS verwenden, da der macOS-Teilen-Dialog kein direktes
+    // Speichern anbietet. Auf iOS öffnet dies das native Sheet mit "In Dateien sichern".
+    if (isIOS && navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: blob.type })] })) {
+      try {
+        await navigator.share({
+          files: [new File([blob], filename, { type: blob.type })]
+        });
+        return true;
+      } catch (err) {
+        if (err && err.name === "AbortError") return false; // Nutzer hat abgebrochen
+        console.error("Web Share fehlgeschlagen, versuche Fallback:", err);
+      }
+    }
+
+    // File System Access API (Desktop Chrome / Edge)
+    if (window.showSaveFilePicker) {
+      try {
+        const ext = filename.split(".").pop().toLowerCase();
+        const typeMap = {
+          json: { description: "Notenapp-Datei (verschlüsselt)", accept: { "application/json": [".json"] } },
+          xlsx: { description: "Excel-Datei", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } },
+          pdf:  { description: "PDF-Datei", accept: { "application/pdf": [".pdf"] } }
+        };
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: typeMap[ext] ? [typeMap[ext]] : []
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === "AbortError") return false;
+        console.error("showSaveFilePicker fehlgeschlagen, versuche Fallback:", err);
+      }
+    }
+
+    // Anker-Download (universeller Fallback)
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return true;
+  }
+
+  $("#btnExport").addEventListener("click", async () => {
+    if (!sessionPassword) { alert("Kein Passwort gesetzt."); return; }
+    const base = currentFileBase();
+    const filename = withExt(base, "json");
+    const payload = await encryptState(state, sessionPassword);
+    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    if (await saveFile(blob, filename)) markClean();
+  });
+
+  /* ---------------- Tabs ---------------- */
+  $$("nav.tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$("nav.tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      $$("main > section").forEach(s => s.classList.add("hidden"));
+      $(`#tab-${btn.dataset.tab}`).classList.remove("hidden");
+      if (btn.dataset.tab === "pdf") renderPreview();
+    });
+  });
+
+  /* ---------------- Meta-Felder ---------------- */
+  ["metaKlasse", "metaFach", "metaKuerzel", "metaJahrgang"].forEach(id => {
+    $(`#${id}`).addEventListener("input", (e) => {
+      const key = id.replace("meta", "").toLowerCase();
+      state.meta[key] = e.target.value;
+      markDirty();
+    });
+  });
+  $("#metaNotensystem").addEventListener("change", (e) => {
+    state.meta.notensystem = e.target.value;
+    markDirty();
+    renderGradeTables();
+    renderPreview();
+  });
+
+  /* ---------------- Schüler ---------------- */
+  function renderStudents() {
+    const wrap = $("#studentList");
+    wrap.innerHTML = "";
+    state.students.forEach((st, i) => {
+      const row = document.createElement("div");
+      row.className = "studentRow";
+      row.innerHTML = `
+        <span class="idx">${i + 1}.</span>
+        <input type="text" placeholder="Vorname" value="${escapeHtml(st.vorname)}" data-field="vorname">
+        <input type="text" placeholder="Nachname" value="${escapeHtml(st.nachname)}" data-field="nachname">
+        <button class="btn small danger" data-action="del">✕</button>
+      `;
+      row.querySelector('[data-field="vorname"]').addEventListener("input", (e) => {
+        st.vorname = e.target.value; markDirty();
+      });
+      row.querySelector('[data-field="nachname"]').addEventListener("input", (e) => {
+        st.nachname = e.target.value; markDirty();
+      });
+      row.querySelector('[data-action="del"]').addEventListener("click", () => {
+        if (!confirm(`„${st.vorname} ${st.nachname}" wirklich entfernen? Alle Noten dieser Person gehen verloren.`)) return;
+        state.students.splice(i, 1);
+        ["hj1", "hj2"].forEach(hj => {
+          ["p", "m", "s"].forEach(cat => {
+            state.grades[hj][cat].forEach(col => {
+            delete col.values[st.id];
+            if (col.comments) delete col.comments[st.id];
+          });
+          });
+        });
+        markDirty();
+        renderAll();
+      });
+      wrap.appendChild(row);
+    });
+  }
+  $("#btnAddStudent").addEventListener("click", () => {
+    state.students.push({ id: uid(), vorname: "", nachname: "" });
+    markDirty();
+    renderStudents();
+    renderGradeTables();
+  });
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  /* ---------------- Gewichtung ---------------- */
+  function renderWeighting() {
+    const w = state.weighting;
+    $("#sameWeighting").checked = w.same;
+    $("#w1_p").value = w.hj1.p; $("#w1_m").value = w.hj1.m; $("#w1_s").value = w.hj1.s;
+    $("#w2_p").value = w.hj2.p; $("#w2_m").value = w.hj2.m; $("#w2_s").value = w.hj2.s;
+    ["p", "m", "s"].forEach(cat => {
+      $(`#w1_${cat}_active`).checked = w.hj1.active[cat];
+      $(`#w1_${cat}`).disabled = !w.hj1.active[cat];
+      $(`#w2_${cat}_active`).checked = w.hj2.active[cat];
+      $(`#w2_${cat}`).disabled = !w.hj2.active[cat];
+    });
+    $("#weightHJ2Block").classList.toggle("hidden", w.same);
+    $("#weightHJ1Title").textContent = w.same ? "Gewichtung (gilt für HJ 1 + HJ 2)" : "Gewichtung HJ 1";
+    updateWeightStatus("1"); updateWeightStatus("2");
+  }
+  function updateWeightStatus(n) {
+    const hjKey = n === "1" ? "hj1" : "hj2";
+    const w = state.weighting[hjKey];
+    let sum = 0, anyActive = false;
+    ["p", "m", "s"].forEach(cat => {
+      if (w.active[cat]) { sum += Number(w[cat]) || 0; anyActive = true; }
+    });
+    const el = $(`#w${n}_status`);
+    if (!anyActive) { el.textContent = "❗ Mindestens eine Kategorie muss aktiv sein"; el.className = "weightStatus bad"; }
+    else if (sum === 100) { el.textContent = "✔ Verteilung i.O."; el.className = "weightStatus ok"; }
+    else { el.textContent = `❗ Summe = ${sum}% (muss 100% sein)`; el.className = "weightStatus bad"; }
+  }
+  $("#sameWeighting").addEventListener("change", (e) => {
+    state.weighting.same = e.target.checked;
+    markDirty();
+    renderWeighting();
+    renderGradeTables();
+    renderPreview();
+  });
+  [["1", "p"], ["1", "m"], ["1", "s"], ["2", "p"], ["2", "m"], ["2", "s"]].forEach(([n, cat]) => {
+    $(`#w${n}_${cat}`).addEventListener("input", (e) => {
+      const hj = n === "1" ? "hj1" : "hj2";
+      state.weighting[hj][cat] = Number(e.target.value) || 0;
+      markDirty();
+      updateWeightStatus(n);
+      renderGradeTables();
+      renderPreview();
+    });
+    $(`#w${n}_${cat}_active`).addEventListener("change", (e) => {
+      const hj = n === "1" ? "hj1" : "hj2";
+      state.weighting[hj].active[cat] = e.target.checked;
+      markDirty();
+      renderWeighting();
+      renderGradeTables();
+      renderPreview();
+    });
+  });
+
+  function activeWeighting(hjKey) {
+    return state.weighting.same ? state.weighting.hj1 : state.weighting[hjKey];
+  }
+  function activeCats(hjKey) {
+    const w = activeWeighting(hjKey);
+    return ["p", "m", "s"].filter(c => w.active[c]);
+  }
+
+  /* ---------------- Notentabellen ---------------- */
+  function addColumn(hjKey, cat) {
+    const list = state.grades[hjKey][cat];
+    // s/m: heute als Datum (YYYY-MM-DD für <input type="date">); p: leer
+    const label = (cat === "p") ? "" : new Date().toISOString().slice(0, 10);
+    list.push({ id: uid(), label, values: {}, comments: {} });
+    markDirty();
+    renderGradeTables();
+  }
+
+  // Spaltenbezeichnung für Anzeige formatieren (Datum → deutsches Format)
+  function formatColLabel(cat, label) {
+    if ((cat === "s" || cat === "m") && /^\d{4}-\d{2}-\d{2}$/.test(label)) {
+      const [y, m, d] = label.split("-");
+      return `${d}.${m}.${y}`;
+    }
+    return label || "–";
+  }
+  function removeColumn(hjKey, cat, colId) {
+    if (!confirm("Diese Notenspalte inkl. aller eingetragenen Werte wirklich löschen?")) return;
+    const list = state.grades[hjKey][cat];
+    const idx = list.findIndex(c => c.id === colId);
+    if (idx > -1) list.splice(idx, 1);
+    markDirty();
+    renderGradeTables();
+  }
+
+  function studentCategoryAverage(hjKey, cat, studentId) {
+    const cols = state.grades[hjKey][cat];
+    if (cols.length === 0) return null;
+    return average(cols.map(c => c.values[studentId]));
+  }
+  function studentTotal(hjKey, studentId) {
+    const w = activeWeighting(hjKey);
+    const cats = activeCats(hjKey);
+    if (cats.length === 0) return null;
+    let total = 0;
+    for (const cat of cats) {
+      const avg = studentCategoryAverage(hjKey, cat, studentId);
+      if (avg === null) return null;
+      total += avg * (Number(w[cat]) / 100);
+    }
+    return total;
+  }
+
+  if (!renderGradeTable._debounce) renderGradeTable._debounce = {};
+
+  function sortArrowHtml(field) {
+    if (viewState.sortBy !== field) return `<span class="sortArrow">⇅</span>`;
+    return `<span class="sortArrow">${viewState.sortDir === "asc" ? "↑" : "↓"}</span>`;
+  }
+
+  function renderGradeHead(hjKey) {
+    const table = $(`#gradeTable_${hjKey}`);
+    const cats = activeCats(hjKey);
+
+    const col1 = viewState.nameOrder === "vn" ? "vorname" : "nachname";
+    const col2 = viewState.nameOrder === "vn" ? "nachname" : "vorname";
+    const label1 = viewState.nameOrder === "vn" ? "Vorname" : "Nachname";
+    const label2 = viewState.nameOrder === "vn" ? "Nachname" : "Vorname";
+    const sorted1 = viewState.sortBy === col1 ? " sorted" : "";
+    const sorted2 = viewState.sortBy === col2 ? " sorted" : "";
+
+    let thead1 = `<tr>
+      <th rowspan="2" class="name nameHead${sorted1}" data-sort="${col1}">${label1}${sortArrowHtml(col1)}</th>
+      <th rowspan="2" class="name nameHead${sorted2}" data-sort="${col2}">${label2}${sortArrowHtml(col2)}</th>`;
+    let thead2 = `<tr>`;
+    cats.forEach(cat => {
+      const cols = state.grades[hjKey][cat];
+      thead1 += `<th class="catHead" colspan="${Math.max(cols.length, 1)}">${CAT_LABEL[cat]}
+        <div><button class="btn small secondary addColBtn" data-add="${cat}">+ Note</button></div></th>`;
+      if (cols.length === 0) {
+        thead2 += `<th class="muted">–</th>`;
+      } else {
+        cols.forEach(col => {
+          let inputHtml;
+          if (cat === "p") {
+            // Praktische Arbeiten: mehrzeiliges Textfeld für Titel
+            inputHtml = `<textarea class="colLabelInput" data-col="${col.id}" data-cat="${cat}" data-hj="${hjKey}" placeholder="Titel der Arbeit" rows="2">${escapeHtml(col.label)}</textarea>`;
+          } else {
+            // Schriftlich / Mündlich: Datumseingabe
+            inputHtml = `<input type="date" class="colLabelInput" data-col="${col.id}" data-cat="${cat}" data-hj="${hjKey}" value="${escapeHtml(col.label)}">`;
+          }
+          thead2 += `<th><div class="colHeadWrap" style="flex-direction:column;gap:4px;">${inputHtml}
+            <button class="removeColBtn" data-remove="${cat}:${col.id}">✕</button></div></th>`;
+        });
+      }
+    });
+    cats.forEach(cat => { thead1 += `<th rowspan="2">${CAT_AVG_SHORT[cat]}</th>`; });
+    thead1 += `<th rowspan="2">Ø Gesamt</th></tr>`;
+    thead2 += `</tr>`;
+
+    let thead = table.querySelector("thead");
+    if (!thead) { thead = document.createElement("thead"); table.prepend(thead); }
+    thead.innerHTML = `${thead1}${thead2}`;
+
+    // Label-Inputs: Änderungen → col.label speichern
+    $$(".colLabelInput", thead).forEach(inp => {
+      const save = () => {
+        const colObj = state.grades[inp.dataset.hj][inp.dataset.cat].find(c => c.id === inp.dataset.col);
+        if (colObj) { colObj.label = inp.value; markDirty(); }
+      };
+      inp.addEventListener("change", save);
+      if (inp.tagName === "TEXTAREA") {
+        inp.addEventListener("input", () => {
+          save();
+          inp.style.height = "auto";
+          inp.style.height = inp.scrollHeight + "px";
+        });
+        setTimeout(() => { inp.style.height = "auto"; inp.style.height = inp.scrollHeight + "px"; }, 0);
+      }
+    });
+
+    $$("[data-add]", thead).forEach(btn => {
+      btn.addEventListener("click", () => addColumn(hjKey, btn.dataset.add));
+    });
+    $$("[data-remove]", thead).forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [cat, colId] = btn.dataset.remove.split(":");
+        removeColumn(hjKey, cat, colId);
+      });
+    });
+
+    // Sortierung per Klick auf Namens-Header
+    $$(".nameHead", thead).forEach(th => {
+      th.addEventListener("click", () => {
+        const field = th.dataset.sort;
+        if (viewState.sortBy === field) {
+          viewState.sortDir = viewState.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          viewState.sortBy = field;
+          viewState.sortDir = "asc";
+        }
+        renderGradeTables();
+        updateNameOrderBtns();
+      });
+    });
+  }
+
+  function renderGradeBody(hjKey) {
+    const table = $(`#gradeTable_${hjKey}`);
+    const cats = activeCats(hjKey);
+    const scale = gradeScale();
+    let totalCols = 2;
+    cats.forEach(c => totalCols += state.grades[hjKey][c].length);
+
+    // Sortierung anwenden
+    let displayStudents = [...state.students];
+    if (viewState.sortBy) {
+      displayStudents.sort((a, b) => {
+        const av = (a[viewState.sortBy] || "").toLowerCase();
+        const bv = (b[viewState.sortBy] || "").toLowerCase();
+        return viewState.sortDir === "asc" ? av.localeCompare(bv, "de") : bv.localeCompare(av, "de");
+      });
+    }
+
+    const first = viewState.nameOrder === "vn" ? "vorname" : "nachname";
+    const second = viewState.nameOrder === "vn" ? "nachname" : "vorname";
+
+    let body = "";
+    if (cats.length === 0) {
+      body = `<tr><td colspan="3" class="muted" style="padding:14px;">Keine Kategorie aktiv – bitte unter „Gewichtung" mindestens eine Kategorie aktivieren.</td></tr>`;
+    } else {
+      displayStudents.forEach(st => {
+        body += `<tr>`;
+        body += `<td class="name">${escapeHtml(st[first])}</td><td class="name">${escapeHtml(st[second])}</td>`;
+        cats.forEach(cat => {
+          const cols = state.grades[hjKey][cat];
+          if (cols.length === 0) {
+            body += `<td class="muted">–</td>`;
+          } else {
+            cols.forEach(col => {
+              const v = col.values[st.id] ?? "";
+              const comment = (col.comments || {})[st.id] || "";
+              const hasCom = !!comment;
+              body += `<td class="gradeCell" data-hj="${hjKey}" data-cat="${cat}" data-col="${col.id}" data-student="${st.id}">` +
+                `<input class="gradeInput" type="number" min="${scale.min}" max="${scale.max}" step="1" value="${v}" data-cat="${cat}" data-col="${col.id}" data-student="${st.id}">` +
+                `<span class="commentDot${hasCom ? " has" : ""}" data-comment="${escapeHtml(comment)}"></span>` +
+                `</td>`;
+            });
+          }
+        });
+        cats.forEach(cat => {
+          const avg = studentCategoryAverage(hjKey, cat, st.id);
+          body += `<td class="avgCell">${avg === null ? "" : round1(avg)}</td>`;
+        });
+        const total = studentTotal(hjKey, st.id);
+        body += `<td class="totalCell">${total === null ? "" : round1(total)}</td>`;
+        body += `</tr>`;
+      });
+      if (state.students.length === 0) {
+        body = `<tr><td colspan="${totalCols + cats.length + 1}" class="muted" style="padding:14px;">Noch keine Schüler angelegt.</td></tr>`;
+      }
+    }
+
+    let tbody = table.querySelector("tbody");
+    if (!tbody) { tbody = document.createElement("tbody"); table.append(tbody); }
+    tbody.innerHTML = body;
+
+    $$(".commentDot", tbody).forEach(dot => {
+      const td = dot.closest("td");
+      dot.addEventListener("mouseenter", (e) => {
+        if (dot.dataset.comment) showCommentTooltip(dot.dataset.comment, e.clientX, e.clientY);
+      });
+      dot.addEventListener("mousemove", (e) => { moveCommentTooltip(e.clientX, e.clientY); });
+      dot.addEventListener("mouseleave", hideCommentTooltip);
+      dot.addEventListener("click", (e) => {
+        e.stopPropagation(); hideCommentTooltip();
+        openCommentEditor(td.dataset.hj, td.dataset.cat, td.dataset.col, td.dataset.student, td);
+      });
+    });
+
+    $$(".gradeInput", tbody).forEach(input => {
+      input.addEventListener("input", () => {
+        const { cat, col, student } = input.dataset;
+        const colObj = state.grades[hjKey][cat].find(c => c.id === col);
+        const raw = input.value;
+        if (raw === "") { delete colObj.values[student]; }
+        else {
+          let val = Number(raw);
+          const sc = gradeScale();
+          if (val > sc.max) val = sc.max;
+          if (val < sc.min) val = sc.min;
+          colObj.values[student] = val;
+        }
+        markDirty();
+        // Nur tbody neu rendern – Spaltentitel-Inputs bleiben dabei unangetastet
+        clearTimeout(renderGradeTable._debounce[hjKey]);
+        renderGradeTable._debounce[hjKey] = setTimeout(() => {
+          renderGradeBody(hjKey);
+          renderPreview();
+        }, 700);
+      });
+    });
+  }
+
+  function renderGradeTable(hjKey) {
+    renderGradeHead(hjKey);
+    renderGradeBody(hjKey);
+  }
+
+  function renderGradeTables() {
+    renderGradeTable("hj1");
+    renderGradeTable("hj2");
+  }
+
+  function updateNameOrderBtns() {
+    const isNV = viewState.nameOrder === "nv";
+    const label = isNV ? "⇄ Vorname zuerst" : "⇄ Nachname zuerst";
+    const b1 = $("#nameOrderBtn");
+    const b2 = $("#nameOrderBtn2");
+    if (b1) b1.textContent = label;
+    if (b2) b2.textContent = label;
+  }
+
+  /* ---------------- PDF / Druckvorschau ---------------- */
+  function buildReportHTML(forPrint) {
+    const includeHJ1 = $("#pdfHJ1").checked;
+    const includeHJ2 = $("#pdfHJ2").checked;
+    const details = $("#pdfDetails").checked;
+    const m = state.meta;
+
+    const sortedStudents = [...state.students].sort((a, b) => {
+      return (a.nachname || "").localeCompare(b.nachname || "", "de") ||
+             (a.vorname || "").localeCompare(b.vorname || "", "de");
+    });
+
+    let html = `<div class="printHeader">
+      <h1>Notenübersicht</h1>
+      <div class="sub">Erstellt am ${new Date().toLocaleDateString("de-DE")}</div>
+    </div>
+    <table class="printMetaTable"><tr>
+      <td><b>Klasse:</b> ${escapeHtml(m.klasse) || "–"}</td>
+      <td><b>Fach:</b> ${escapeHtml(m.fach) || "–"}</td>
+      <td><b>Kürzel:</b> ${escapeHtml(m.kuerzel) || "–"}</td>
+      <td><b>Jahrgang:</b> ${escapeHtml(m.jahrgang) || "–"}</td>
+    </tr></table>`;
+
+    const sections = [];
+    if (includeHJ1) sections.push("hj1");
+    if (includeHJ2) sections.push("hj2");
+
+    sections.forEach((hjKey, idx) => {
+      const w = activeWeighting(hjKey);
+      const cats = activeCats(hjKey);
+      if (idx > 0) html += `<div class="pageBreak"></div>`;
+      const weightSummary = cats.map(c => `${CAT_AVG_LABEL[c]} ${w[c]}%`).join(" · ") || "keine Kategorie aktiv";
+      html += `<div class="printSectionTitle">${hjKey === "hj1" ? "Halbjahr 1" : "Halbjahr 2"}
+        — Gewichtung: ${weightSummary}</div>`;
+
+      let theadRow1 = `<tr><th rowspan="2">Vorname</th><th rowspan="2">Nachname</th>`;
+      let theadRow2 = `<tr>`;
+      if (details) {
+        cats.forEach(cat => {
+          const cols = state.grades[hjKey][cat];
+          theadRow1 += `<th class="catHead" colspan="${Math.max(cols.length, 1)}">${CAT_LABEL[cat]}</th>`;
+          if (cols.length === 0) theadRow2 += `<th>–</th>`;
+          else cols.forEach(c => theadRow2 += `<th>${escapeHtml(c.label)}</th>`);
+        });
+      }
+      cats.forEach(cat => { theadRow1 += `<th rowspan="2">${CAT_AVG_LABEL[cat]}</th>`; });
+      theadRow1 += `<th rowspan="2">Ø Gesamt</th></tr>`;
+      theadRow2 += `</tr>`;
+
+      let rows = "";
+      sortedStudents.forEach(st => {
+        rows += `<tr><td class="name">${escapeHtml(st.vorname)}</td><td class="name">${escapeHtml(st.nachname)}</td>`;
+        if (details) {
+          cats.forEach(cat => {
+            const cols = state.grades[hjKey][cat];
+            if (cols.length === 0) rows += `<td>–</td>`;
+            else cols.forEach(c => {
+              const v = c.values[st.id];
+              rows += `<td>${v === undefined || v === "" ? "" : v}</td>`;
+            });
+          });
+        }
+        cats.forEach(cat => {
+          const avg = studentCategoryAverage(hjKey, cat, st.id);
+          rows += `<td>${avg === null ? "" : round1(avg)}</td>`;
+        });
+        const total = studentTotal(hjKey, st.id);
+        rows += `<td class="totalCell">${total === null ? "" : round1(total)}</td>`;
+        rows += `</tr>`;
+      });
+      if (sortedStudents.length === 0) {
+        const colCount = 2 + (details ? cats.reduce((a, c) => a + Math.max(state.grades[hjKey][c].length, 1), 0) : 0) + cats.length + 1;
+        rows = `<tr><td colspan="${colCount}">Keine Schüler vorhanden.</td></tr>`;
+      }
+
+      html += `<table class="printTable"><thead>${theadRow1}${theadRow2}</thead><tbody>${rows}</tbody></table>
+        <div class="printFootnote">Notenskala: ${scaleLabel()}. Ø Gesamt = gewichteter Durchschnitt der aktiven Kategorien. Ein Feld bleibt leer, wenn in einer aktiven Kategorie noch keine Note erfasst wurde.</div>`;
+    });
+
+    if (sections.length === 0) {
+      html += `<p>Bitte mindestens ein Halbjahr für die Ausgabe auswählen.</p>`;
+    }
+    return html;
+  }
+
+  function renderPreview() {
+    $("#previewArea").innerHTML = `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;">${buildReportHTML(false)}</div>`;
+  }
+  ["pdfHJ1", "pdfHJ2", "pdfDetails"].forEach(id => {
+    $(`#${id}`).addEventListener("change", renderPreview);
+  });
+
+  $("#btnPrint").addEventListener("click", () => {
+    $("#printArea").innerHTML = buildReportHTML(true);
+    window.print();
+  });
+
+  $("#btnPdf").addEventListener("click", async () => {
+    const blob = buildPdfReport();
+    const base = currentFileBase("_Notenuebersicht");
+    await saveFile(blob, withExt(base, "pdf"));
+  });
+
+  /* ---------------- PDF-Erzeugung (ohne externe Bibliothek) ----------------
+     Da keine externe PDF-Bibliothek geladen werden kann, wird hier eine
+     minimale, aber gültige PDF-Datei direkt als PDF-1.4-Objektstruktur
+     zusammengebaut (Standardschriftart Helvetica, WinAnsi-Kodierung für
+     Umlaute). Das ist unabhängig vom Systemdruckdialog ("Drucken"-Button). */
+
+  function pdfEscape(str) {
+    return String(str ?? "")
+      .replace(/[‒-―]/g, "-")   // En-/Em-Dash -> Bindestrich
+      .replace(/[‘’]/g, "'")    // typografische Anführungszeichen
+      .replace(/[“”]/g, '"')
+      .replace(/\\/g, "\\\\")
+      .replace(/\(/g, "\\(")
+      .replace(/\)/g, "\\)")
+      .split("").map(c => (c.charCodeAt(0) > 255 ? "?" : c)).join("");
+  }
+
+  function encodeLatin1(str) {
+    const arr = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i) & 0xFF;
+    return arr;
+  }
+
+  function buildPdfBlob(pages) {
+    const objects = [];
+    function addObj(str) { objects.push(str); return objects.length; }
+
+    const catalogId = addObj("");
+    const pagesId = addObj("");
+    const fontRegId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    const fontBoldId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+
+    const pageIds = [];
+    pages.forEach(p => {
+      const contentId = addObj(`<< /Length ${p.content.length} >>\nstream\n${p.content}\nendstream`);
+      const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${p.width} ${p.height}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+      pageIds.push(pageId);
+    });
+
+    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+    objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + " 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+
+    const parts = ["%PDF-1.4\n"];
+    const offsets = [0];
+    let len = parts[0].length;
+    objects.forEach((str, idx) => {
+      const id = idx + 1;
+      offsets[id] = len;
+      const objStr = `${id} 0 obj\n${str}\nendobj\n`;
+      parts.push(objStr);
+      len += objStr.length;
+    });
+    const xrefOffset = len;
+    let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    }
+    parts.push(xref);
+    parts.push(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+    const full = parts.join("");
+    return new Blob([encodeLatin1(full)], { type: "application/pdf" });
+  }
+
+  // Baut den kompletten Notenübersicht-Report als eigenständige PDF-Datei
+  // (inhaltlich identisch zur Druck-/Bildschirmvorschau, aber als eigene
+  // Seitenstruktur mit einfachem Tabellenlayout statt HTML/CSS).
+  function buildPdfReport() {
+    const PAGE_W = 842, PAGE_H = 595; // A4 quer (Punkt)
+    const MARGIN = 28;
+    const USABLE_W = PAGE_W - 2 * MARGIN;
+    const TOP_Y = PAGE_H - MARGIN;
+    const BOTTOM_Y = MARGIN;
+
+    const includeHJ1 = $("#pdfHJ1").checked;
+    const includeHJ2 = $("#pdfHJ2").checked;
+    const wantDetails = $("#pdfDetails").checked;
+    const m = state.meta;
+
+    const sortedStudents = [...state.students].sort((a, b) => {
+      return (a.nachname || "").localeCompare(b.nachname || "", "de") ||
+             (a.vorname || "").localeCompare(b.vorname || "", "de");
+    });
+
+    const pages = [];
+    let ops = [];
+    let cursorY = TOP_Y;
+    let firstPageOfDoc = true;
+
+    function text(x, y, size, str, bold) {
+      ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} Tm (${pdfEscape(str)}) Tj ET`);
+    }
+    function line(x1, y1, x2, y2) {
+      ops.push(`0.6 w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S`);
+    }
+    function newPage() {
+      pages.push({ width: PAGE_W, height: PAGE_H, content: ops.join("\n") });
+      ops = [];
+      cursorY = TOP_Y;
+    }
+
+    function truncate(str, maxChars) {
+      str = String(str ?? "");
+      return str.length > maxChars ? str.slice(0, Math.max(1, maxChars - 1)) + "." : str;
+    }
+
+    const sections = [];
+    if (includeHJ1) sections.push("hj1");
+    if (includeHJ2) sections.push("hj2");
+
+    if (sections.length === 0) {
+      text(MARGIN, cursorY, 12, "Bitte mindestens ein Halbjahr für die Ausgabe auswählen.", false);
+      newPage();
+      return buildPdfBlob(pages);
+    }
+
+    sections.forEach((hjKey, sIdx) => {
+      if (sIdx > 0) newPage(); // jedes weitere Halbjahr beginnt auf einer neuen Seite
+
+      if (firstPageOfDoc) {
+        text(MARGIN, cursorY, 16, "Notenübersicht", true);
+        cursorY -= 20;
+        text(MARGIN, cursorY, 9, `Erstellt am ${new Date().toLocaleDateString("de-DE")}`, false);
+        cursorY -= 16;
+        const metaLine = `Klasse: ${m.klasse || "-"}   Fach: ${m.fach || "-"}   Kürzel: ${m.kuerzel || "-"}   Jahrgang: ${m.jahrgang || "-"}`;
+        text(MARGIN, cursorY, 9, metaLine, false);
+        cursorY -= 22;
+        firstPageOfDoc = false;
+      }
+
+      const w = activeWeighting(hjKey);
+      const cats = activeCats(hjKey);
+      const weightSummary = cats.map(c => `${CAT_AVG_LABEL[c]} ${w[c]}%`).join(" · ") || "keine Kategorie aktiv";
+
+      // Spaltenplan ermitteln
+      const NAME_W = 90, AVG_W = 38, TOTAL_W = 44;
+      let detailCols = []; // {cat, col}
+      if (wantDetails) {
+        cats.forEach(cat => {
+          const cols = state.grades[hjKey][cat];
+          cols.forEach(col => detailCols.push({ cat, col }));
+        });
+      }
+      const fixedW = NAME_W * 2 + AVG_W * cats.length + TOTAL_W;
+      const remaining = USABLE_W - fixedW;
+      let detailColW = detailCols.length ? remaining / detailCols.length : 0;
+      const origDetailCount = detailCols.length;
+      let showDetails = wantDetails && detailCols.length > 0 && detailColW >= 26;
+      if (!showDetails) detailCols = [];
+
+      function drawSectionHeader(continued) {
+        text(MARGIN, cursorY, 12, `${hjKey === "hj1" ? "Halbjahr 1" : "Halbjahr 2"} — Gewichtung: ${weightSummary}${continued ? " (Fortsetzung)" : ""}`, true);
+        cursorY -= 16;
+
+        let x = MARGIN;
+        text(x, cursorY, 7, "Vorname", true); x += NAME_W;
+        text(x, cursorY, 7, "Nachname", true); x += NAME_W;
+        detailCols.forEach(dc => {
+          text(x, cursorY, 6.5, truncate(`${CAT_LABEL[dc.cat]}: ${dc.col.label}`, Math.floor(detailColW / 3.6)), true);
+          x += detailColW;
+        });
+        cats.forEach(cat => {
+          text(x, cursorY, 7, CAT_AVG_LABEL[cat], true);
+          x += AVG_W;
+        });
+        text(x, cursorY, 7, "Ø Gesamt", true);
+        cursorY -= 4;
+        line(MARGIN, cursorY, MARGIN + USABLE_W, cursorY);
+        cursorY -= 11;
+      }
+
+      const ROW_H = 12;
+      const FOOTNOTE_RESERVE = 26;
+      drawSectionHeader(false);
+
+      if (sortedStudents.length === 0) {
+        text(MARGIN, cursorY, 8, "Keine Schüler vorhanden.", false);
+        cursorY -= ROW_H;
+      } else {
+        sortedStudents.forEach(st => {
+          if (cursorY - ROW_H < BOTTOM_Y + FOOTNOTE_RESERVE) {
+            newPage();
+            drawSectionHeader(true);
+          }
+          let x = MARGIN;
+          text(x, cursorY, 8, truncate(st.vorname, Math.floor(NAME_W / 4.2)), false); x += NAME_W;
+          text(x, cursorY, 8, truncate(st.nachname, Math.floor(NAME_W / 4.2)), false); x += NAME_W;
+          detailCols.forEach(dc => {
+            const v = dc.col.values[st.id];
+            text(x, cursorY, 8, v === undefined || v === "" ? "" : String(v), false);
+            x += detailColW;
+          });
+          cats.forEach(cat => {
+            const avg = studentCategoryAverage(hjKey, cat, st.id);
+            text(x, cursorY, 8, avg === null ? "" : String(round1(avg)), false);
+            x += AVG_W;
+          });
+          const total = studentTotal(hjKey, st.id);
+          text(x, cursorY, 8, total === null ? "" : String(round1(total)), true);
+          cursorY -= ROW_H;
+        });
+      }
+
+      cursorY -= 6;
+      if (cursorY < BOTTOM_Y + 14) { newPage(); }
+      text(MARGIN, cursorY, 6.5, `Notenskala: ${scaleLabel()}. Ø Gesamt = gewichteter Durchschnitt der aktiven Kategorien. Ein Feld bleibt leer, wenn in einer aktiven Kategorie noch keine Note erfasst wurde.${wantDetails && origDetailCount > 0 && !showDetails ? " (Hinweis: Einzelnoten wurden wegen zu vieler Spalten in dieser PDF-Ausgabe ausgeblendet.)" : ""}`, false);
+      cursorY -= 10;
+    });
+
+    newPage();
+    return buildPdfBlob(pages);
+  }
+
+  /* ---------------- Unverschlüsselter Excel-Export (.xlsx) ----------------
+     Da in dieser Sandbox keine externe Bibliothek (z.B. SheetJS) geladen werden
+     kann, wird eine minimale, aber gültige .xlsx-Datei (OOXML-ZIP) selbst
+     zusammengebaut: CRC32 + ZIP (Methode "store", unkomprimiert) + die
+     notwendigen XML-Teile (Content_Types, rels, workbook, styles, worksheets).
+     ACHTUNG: Diese Datei ist NICHT verschlüsselt – sie enthält alle Klardaten. */
+  const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c;
+    }
+    return table;
+  })();
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function dosDateTime(date) {
+    const time = ((date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1)) & 0xffff;
+    const d = (((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()) & 0xffff;
+    return { time, date: d };
+  }
+  function buildZip(files) {
+    const encoder = new TextEncoder();
+    const localChunks = [], centralChunks = [];
+    let offset = 0;
+    const { time, date } = dosDateTime(new Date());
+    files.forEach(f => {
+      const nameBytes = encoder.encode(f.name);
+      const crc = crc32(f.data);
+      const size = f.data.length;
+      const lfh = new Uint8Array(30 + nameBytes.length);
+      const dv = new DataView(lfh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint16(10, time, true);
+      dv.setUint16(12, date, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, size, true);
+      dv.setUint32(22, size, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lfh.set(nameBytes, 30);
+      localChunks.push(lfh, f.data);
+
+      const cdh = new Uint8Array(46 + nameBytes.length);
+      const cdv = new DataView(cdh.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, time, true);
+      cdv.setUint16(14, date, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, size, true);
+      cdv.setUint32(24, size, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, offset, true);
+      cdh.set(nameBytes, 46);
+      centralChunks.push(cdh);
+
+      offset += lfh.length + f.data.length;
+    });
+    const centralStart = offset;
+    const centralSize = centralChunks.reduce((a, c) => a + c.length, 0);
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, files.length, true);
+    edv.setUint16(10, files.length, true);
+    edv.setUint32(12, centralSize, true);
+    edv.setUint32(16, centralStart, true);
+    return new Blob([...localChunks, ...centralChunks, eocd], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+  }
+  function colLetter(n) {
+    let s = "";
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function xmlEscape(str) {
+    return String(str ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+    }[c]));
+  }
+  function buildSheetXml(rows) {
+    let rowsXml = "";
+    rows.forEach((row, ri) => {
+      let cellsXml = "";
+      row.forEach((val, ci) => {
+        const ref = colLetter(ci + 1) + (ri + 1);
+        if (val === null || val === undefined || val === "") return;
+        if (typeof val === "number" && !Number.isNaN(val)) {
+          cellsXml += `<c r="${ref}"><v>${val}</v></c>`;
+        } else {
+          cellsXml += `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(val)}</t></is></c>`;
+        }
+      });
+      rowsXml += `<row r="${ri + 1}">${cellsXml}</row>`;
+    });
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowsXml}</sheetData></worksheet>`;
+  }
+  function buildXlsxBlob(sheets) {
+    const encoder = new TextEncoder();
+    const files = [];
+    const overrides = sheets.map((s, i) =>
+      `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+    ).join("");
+    files.push({ name: "[Content_Types].xml", data: encoder.encode(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${overrides}
+</Types>`) });
+    files.push({ name: "_rels/.rels", data: encoder.encode(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`) });
+    const sheetEntries = sheets.map((s, i) => `<sheet name="${xmlEscape(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("");
+    files.push({ name: "xl/workbook.xml", data: encoder.encode(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${sheetEntries}</sheets>
+</workbook>`) });
+    const wbRelEntries = sheets.map((s, i) =>
+      `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
+    ).join("");
+    files.push({ name: "xl/_rels/workbook.xml.rels", data: encoder.encode(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${wbRelEntries}
+<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`) });
+    files.push({ name: "xl/styles.xml", data: encoder.encode(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="1"><fill><patternFill patternType="none"/></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>
+</styleSheet>`) });
+    sheets.forEach((s, i) => {
+      files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: encoder.encode(buildSheetXml(s.rows)) });
+    });
+    return buildZip(files);
+  }
+
+  async function exportExcel(filename) {
+    const m = state.meta;
+    const sheets = [];
+    sheets.push({ name: "Meta", rows: [
+      ["Feld", "Wert"],
+      ["Klasse", m.klasse || ""],
+      ["Fach", m.fach || ""],
+      ["Kürzel", m.kuerzel || ""],
+      ["Jahrgang", m.jahrgang || ""],
+      ["Notensystem", m.notensystem === "unterstufe" ? "Unterstufe (1-6)" : "Oberstufe (0-15)"]
+    ] });
+    sheets.push({ name: "Schüler", rows: [
+      ["Nr", "Vorname", "Nachname"],
+      ...state.students.map((st, i) => [i + 1, st.vorname || "", st.nachname || ""])
+    ] });
+    const gRows = [["Halbjahr", "Kategorie", "Gewicht (%)", "Aktiv"]];
+    ["hj1", "hj2"].forEach(hjKey => {
+      const w = state.weighting[hjKey];
+      ["p", "m", "s"].forEach(cat => {
+        gRows.push([hjKey === "hj1" ? "HJ 1" : "HJ 2", CAT_LABEL[cat], w[cat], w.active[cat] ? "Ja" : "Nein"]);
+      });
+    });
+    gRows.push(["Gleiche Gewichtung für beide Halbjahre", "", "", state.weighting.same ? "Ja" : "Nein"]);
+    sheets.push({ name: "Gewichtung", rows: gRows });
+
+    ["hj1", "hj2"].forEach(hjKey => {
+      const header = ["Vorname", "Nachname"];
+      const colRefs = [];
+      ["p", "m", "s"].forEach(cat => {
+        state.grades[hjKey][cat].forEach(col => {
+          header.push(`${CAT_LABEL[cat]}: ${col.label}`);
+          colRefs.push(col);
+        });
+      });
+      header.push("Ø praktisch", "Ø mündlich", "Ø schriftlich", "Ø Gesamt");
+      const rows = [header];
+      state.students.forEach(st => {
+        const row = [st.vorname || "", st.nachname || ""];
+        colRefs.forEach(col => {
+          const v = col.values[st.id];
+          row.push(v === undefined ? "" : v);
+        });
+        const ap = studentCategoryAverage(hjKey, "p", st.id);
+        const am = studentCategoryAverage(hjKey, "m", st.id);
+        const as_ = studentCategoryAverage(hjKey, "s", st.id);
+        const total = studentTotal(hjKey, st.id);
+        row.push(ap === null ? "" : round1(ap), am === null ? "" : round1(am), as_ === null ? "" : round1(as_), total === null ? "" : round1(total));
+        rows.push(row);
+      });
+      sheets.push({ name: hjKey === "hj1" ? "Noten HJ1" : "Noten HJ2", rows });
+    });
+
+    const blob = buildXlsxBlob(sheets);
+    await saveFile(blob, filename);
+  }
+
+  $("#btnExportExcel").addEventListener("click", async () => {
+    if (!confirm("Dieser Export ist NICHT verschlüsselt und enthält alle Klardaten (Namen & Noten) im Klartext. Datei nach dem Speichern sicher behandeln. Trotzdem fortfahren?")) return;
+    const base = currentFileBase("_UNVERSCHLUESSELT");
+    const filename = withExt(base, "xlsx");
+    await exportExcel(filename);
+  });
+
+  /* -------- Kommentar-Tooltip -------- */
+  let _tooltipTimer = null;
+
+  function showCommentTooltip(text, mx, my) {
+    clearTimeout(_tooltipTimer);
+    _tooltipTimer = setTimeout(() => {
+      const tip = $("#commentTooltip");
+      tip.textContent = text;
+      tip.classList.remove("hidden");
+      placeTooltip(mx, my);
+    }, 300);
+  }
+  function moveCommentTooltip(mx, my) {
+    if (!$("#commentTooltip").classList.contains("hidden")) placeTooltip(mx, my);
+  }
+  function placeTooltip(mx, my) {
+    const tip = $("#commentTooltip");
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = mx + 14, y = my + 14;
+    if (x + tw > window.innerWidth - 8) x = mx - tw - 8;
+    if (y + th > window.innerHeight - 8) y = my - th - 8;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideCommentTooltip() {
+    clearTimeout(_tooltipTimer);
+    $("#commentTooltip").classList.add("hidden");
+  }
+
+  /* -------- Kommentar-Editor -------- */
+  let _commentCtx = null; // { hjKey, cat, colId, studentId }
+
+  function openCommentEditor(hjKey, cat, colId, studentId, anchorEl) {
+    _commentCtx = { hjKey, cat, colId, studentId };
+    const colObj = state.grades[hjKey][cat].find(c => c.id === colId);
+    const existing = (colObj.comments || {})[studentId] || "";
+    $("#commentTextarea").value = existing;
+    const editor = $("#commentEditor");
+    editor.classList.remove("hidden");
+    // Position near anchor
+    const rect = anchorEl.getBoundingClientRect();
+    let left = rect.right - 270;
+    let top = rect.bottom + 4;
+    if (left < 8) left = 8;
+    if (top + 200 > window.innerHeight) top = Math.max(8, rect.top - 200);
+    editor.style.left = left + "px";
+    editor.style.top = top + "px";
+    setTimeout(() => $("#commentTextarea").focus(), 50);
+  }
+
+  function closeCommentEditor() {
+    $("#commentEditor").classList.add("hidden");
+    _commentCtx = null;
+  }
+
+  $("#commentSave").addEventListener("click", () => {
+    if (!_commentCtx) return;
+    const { hjKey, cat, colId, studentId } = _commentCtx;
+    const colObj = state.grades[hjKey][cat].find(c => c.id === colId);
+    if (!colObj.comments) colObj.comments = {};
+    const text = $("#commentTextarea").value.trim();
+    if (text) colObj.comments[studentId] = text;
+    else delete colObj.comments[studentId];
+    markDirty();
+    closeCommentEditor();
+    renderGradeTable(hjKey);
+  });
+
+  $("#commentDelete").addEventListener("click", () => {
+    if (!_commentCtx) return;
+    const { hjKey, cat, colId, studentId } = _commentCtx;
+    const colObj = state.grades[hjKey][cat].find(c => c.id === colId);
+    if (colObj.comments) delete colObj.comments[studentId];
+    markDirty();
+    closeCommentEditor();
+    renderGradeTable(hjKey);
+  });
+
+  $("#commentClose").addEventListener("click", closeCommentEditor);
+
+  document.addEventListener("click", (e) => {
+    const editor = $("#commentEditor");
+    if (!editor.classList.contains("hidden") && !editor.contains(e.target)) {
+      closeCommentEditor();
+    }
+    hideCommentTooltip();
+  });
+
+  /* -------- Datei-Import (Schülerliste) -------- */
+
+  async function inflateRaw(data) {
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    const reader = ds.readable.getReader();
+    writer.write(data);
+    writer.close();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    const total = chunks.reduce((s, c) => s + c.length, 0);
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const c of chunks) { out.set(c, pos); pos += c.length; }
+    return out;
+  }
+
+  async function readZipFiles(buffer) {
+    const view = new DataView(buffer);
+    const files = {};
+    let i = 0;
+    while (i < buffer.byteLength - 4) {
+      if (view.getUint32(i, true) !== 0x04034b50) { i++; continue; }
+      const compression = view.getUint16(i + 8, true);
+      const compressedSize = view.getUint32(i + 18, true);
+      const filenameLen = view.getUint16(i + 26, true);
+      const extraLen = view.getUint16(i + 28, true);
+      const dataStart = i + 30 + filenameLen + extraLen;
+      const filename = new TextDecoder().decode(new Uint8Array(buffer, i + 30, filenameLen));
+      const compData = new Uint8Array(buffer, dataStart, compressedSize);
+      try {
+        if (compression === 0) files[filename] = new Uint8Array(compData);
+        else if (compression === 8) files[filename] = await inflateRaw(compData);
+      } catch (e) { /* skip */ }
+      i = dataStart + compressedSize;
+    }
+    return files;
+  }
+
+  function parseCSVText(text) {
+    const firstLine = text.split("\n")[0] || "";
+    const sep = firstLine.includes(";") ? ";" : firstLine.includes("\t") ? "\t" : ",";
+    return text.split("\n")
+      .map(l => l.replace(/\r$/, "").trim())
+      .filter(Boolean)
+      .map(line => {
+        const cols = []; let inQ = false, cur = "";
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQ = !inQ; }
+          else if (ch === sep && !inQ) { cols.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        cols.push(cur.trim());
+        return cols;
+      });
+  }
+
+  async function parseXLSX(buffer) {
+    const files = await readZipFiles(buffer);
+    const sharedStrings = [];
+    if (files["xl/sharedStrings.xml"]) {
+      const xml = new TextDecoder("utf-8").decode(files["xl/sharedStrings.xml"]);
+      const doc = new DOMParser().parseFromString(xml, "text/xml");
+      for (const si of doc.querySelectorAll("si")) {
+        sharedStrings.push([...si.querySelectorAll("t")].map(t => t.textContent).join(""));
+      }
+    }
+    let sheetData = files["xl/worksheets/sheet1.xml"];
+    if (!sheetData) {
+      const key = Object.keys(files).find(k => /xl\/worksheets\/sheet\d+\.xml/.test(k));
+      if (key) sheetData = files[key];
+    }
+    if (!sheetData) throw new Error("Keine Tabelle in der Excel-Datei gefunden.");
+    const sheetXml = new TextDecoder("utf-8").decode(sheetData);
+    const doc = new DOMParser().parseFromString(sheetXml, "text/xml");
+    const rows = [];
+    for (const row of doc.querySelectorAll("row")) {
+      const cellMap = {}; let maxCol = 0;
+      for (const c of row.querySelectorAll("c")) {
+        const ref = c.getAttribute("r") || "";
+        const colStr = ref.match(/^([A-Z]+)/)?.[1] || "A";
+        const colIdx = colStr.split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+        if (colIdx > maxCol) maxCol = colIdx;
+        const t = c.getAttribute("t");
+        const v = c.querySelector("v");
+        let val = "";
+        if (t === "s" && v) val = sharedStrings[parseInt(v.textContent)] ?? "";
+        else if (t === "inlineStr") val = [...c.querySelectorAll("t")].map(e => e.textContent).join("");
+        else if (v) val = v.textContent;
+        cellMap[colIdx] = val;
+      }
+      if (Object.values(cellMap).some(v => v !== "")) {
+        const rowArr = [];
+        for (let ci = 0; ci <= maxCol; ci++) rowArr.push(cellMap[ci] ?? "");
+        rows.push(rowArr);
+      }
+    }
+    return rows;
+  }
+
+  function parsePDFBasic(buffer) {
+    try {
+      const text = new TextDecoder("latin1").decode(new Uint8Array(buffer));
+      const seen = new Set(); const results = [];
+      for (const [, block] of text.matchAll(/BT([\s\S]*?)ET/g)) {
+        for (const [, s] of block.matchAll(/\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*(?:Tj|'|")/g)) {
+          const decoded = s.replace(/\\n/g," ").replace(/\\r/g," ").replace(/\\(.)/g,"$1").trim();
+          if (decoded.length > 1 && !seen.has(decoded)) { seen.add(decoded); results.push([decoded]); }
+        }
+        for (const [, arr] of block.matchAll(/\[(.*?)\]\s*TJ/g)) {
+          const parts = [];
+          for (const [, p] of arr.matchAll(/\(([^)]*)\)/g)) parts.push(p.replace(/\\(.)/g,"$1"));
+          const combined = parts.join("").trim();
+          if (combined.length > 1 && !seen.has(combined)) { seen.add(combined); results.push([combined]); }
+        }
+      }
+      return results;
+    } catch(e) { return []; }
+  }
+
+  let _importRows = [];
+
+  function showImportDialog(rows, filename) {
+    _importRows = rows;
+    $("#importInfoText").textContent = `„${filename}" – ${rows.length} Zeile(n) gefunden.`;
+    const maxCols = Math.max(...rows.map(r => r.length), 0);
+    const colMapArea = $("#importColMapArea");
+    colMapArea.innerHTML = "";
+    if (maxCols > 0) {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px;";
+      for (let c = 0; c < maxCols; c++) {
+        const letter = String.fromCharCode(65 + c);
+        const div = document.createElement("div");
+        div.style.cssText = "display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:90px;";
+        div.innerHTML = `<label style="color:var(--muted);">Spalte ${letter}</label>
+          <select id="importCol${c}" style="padding:5px 6px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+            <option value="">— Ignorieren —</option>
+            <option value="nachname"${c===0?" selected":""}>Nachname</option>
+            <option value="vorname"${c===1?" selected":""}>Vorname</option>
+            <option value="ganz">Ganzer Name</option>
+          </select>`;
+        wrap.appendChild(div);
+      }
+      colMapArea.appendChild(wrap);
+      colMapArea.insertAdjacentHTML("beforeend",
+        '<p class="muted" style="margin:0;font-size:11px;">„Ganzer Name" = eine Spalte enthält Vor- und Nachname, z.B. „Müller, Max" oder „Max Müller"</p>');
+    }
+    renderImportPreview();
+    $("#importModal").classList.remove("hidden");
+  }
+
+  function renderImportPreview() {
+    const skip = $("#importSkipHeader").checked;
+    const rows = (skip ? _importRows.slice(1) : _importRows).slice(0, 7);
+    let html = "";
+    rows.forEach((row, ri) => {
+      html += "<tr>";
+      row.forEach(cell => {
+        const cls = ri === 0 && !skip ? " class=\"hdr\"" : "";
+        html += `<td${cls}>${escapeHtml(String(cell))}</td>`;
+      });
+      html += "</tr>";
+    });
+    $("#importPreviewTable").innerHTML = html;
+  }
+
+  function doImport() {
+    const skip = $("#importSkipHeader").checked;
+    const mode = document.querySelector("input[name=importMode]:checked").value;
+    const rows = skip ? _importRows.slice(1) : _importRows;
+    const maxCols = Math.max(..._importRows.map(r => r.length), 0);
+    const asgn = [];
+    for (let c = 0; c < maxCols; c++) {
+      const sel = $(`#importCol${c}`);
+      asgn.push(sel ? sel.value : "");
+    }
+    const hasNn = asgn.includes("nachname"), hasVn = asgn.includes("vorname"), hasGanz = asgn.includes("ganz");
+    if (!hasNn && !hasGanz) { alert("Bitte mindestens eine Spalte als 'Nachname' oder 'Ganzer Name' zuweisen."); return; }
+    const newStudents = [];
+    for (const row of rows) {
+      if (row.every(c => !String(c).trim())) continue;
+      let vorname = "", nachname = "";
+      if (hasGanz) {
+        const ganzer = String(row[asgn.indexOf("ganz")] || "").trim();
+        if (!ganzer) continue;
+        if (ganzer.includes(",")) {
+          const [nn, ...vn] = ganzer.split(",");
+          nachname = nn.trim(); vorname = vn.join(",").trim();
+        } else {
+          const parts = ganzer.split(/\s+/);
+          if (parts.length >= 2) { vorname = parts.slice(0,-1).join(" "); nachname = parts[parts.length-1]; }
+          else nachname = ganzer;
+        }
+      } else {
+        if (hasNn) nachname = String(row[asgn.indexOf("nachname")] || "").trim();
+        if (hasVn) vorname = String(row[asgn.indexOf("vorname")] || "").trim();
+      }
+      if (!nachname && !vorname) continue;
+      newStudents.push({ id: uid(), vorname, nachname });
+    }
+    if (newStudents.length === 0) { alert("Keine Schüler gefunden. Bitte Spalten-Zuweisung prüfen."); return; }
+    if (mode === "replace") {
+      if (!confirm(`Alle ${state.students.length} bestehenden Schüler und ihre Noten werden gelöscht und durch ${newStudents.length} neue ersetzt. Fortfahren?`)) return;
+      ["hj1","hj2"].forEach(hj => ["p","m","s"].forEach(cat =>
+        state.grades[hj][cat].forEach(col => { col.values = {}; })
+      ));
+      state.students = newStudents;
+    } else {
+      state.students.push(...newStudents);
+    }
+    markDirty(); renderStudents(); renderGradeTables();
+    closeImportModal();
+    alert(`${newStudents.length} Schüler importiert.`);
+  }
+
+  function closeImportModal() {
+    $("#importModal").classList.add("hidden");
+    _importRows = [];
+  }
+
+  $("#btnImportStudents").addEventListener("click", () => $("#importStudentFile").click());
+  $("#importStudentFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = "";
+    const ext = file.name.split(".").pop().toLowerCase();
+    let rows = [];
+    try {
+      if (ext === "csv" || ext === "txt") {
+        rows = parseCSVText(await file.text());
+      } else if (ext === "xlsx") {
+        rows = await parseXLSX(await file.arrayBuffer());
+      } else if (ext === "pdf") {
+        rows = parsePDFBasic(await file.arrayBuffer());
+        if (rows.length === 0) {
+          alert("Das PDF konnte nicht ausgelesen werden (verschlüsselt oder komplexe Schriftarten).\n\nBitte exportiere die Liste als Excel (.xlsx) oder CSV.");
+          return;
+        }
+      } else {
+        alert("Nicht unterstütztes Format. Bitte CSV, Excel (.xlsx) oder PDF verwenden."); return;
+      }
+    } catch(err) {
+      alert("Datei konnte nicht gelesen werden: " + (err.message || err)); return;
+    }
+    if (rows.length === 0) { alert("Keine Daten in der Datei gefunden."); return; }
+    showImportDialog(rows, file.name);
+  });
+  $("#importSkipHeader").addEventListener("change", renderImportPreview);
+  $("#importCancel").addEventListener("click", closeImportModal);
+  $("#importConfirm").addEventListener("click", doImport);
+
+  // Namens-Reihenfolge-Toggle
+  function handleNameOrderToggle() {
+    viewState.nameOrder = viewState.nameOrder === "vn" ? "nv" : "vn";
+    updateNameOrderBtns();
+    renderGradeTables();
+  }
+  $("#nameOrderBtn").addEventListener("click", handleNameOrderToggle);
+  $("#nameOrderBtn2").addEventListener("click", handleNameOrderToggle);
+
+  /* ---------------- Render alles ---------------- */
+  function renderAll() {
+    $("#metaKlasse").value = state.meta.klasse;
+    $("#metaFach").value = state.meta.fach;
+    $("#metaKuerzel").value = state.meta.kuerzel;
+    $("#metaJahrgang").value = state.meta.jahrgang;
+    $("#metaNotensystem").value = state.meta.notensystem || "oberstufe";
+    renderStudents();
+    renderWeighting();
+    renderGradeTables();
+    renderPreview();
+  }
+
+})();
+
+</script>
+<script>
+// Service Worker: Offline-Nutzung + automatische Update-Erkennung
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            document.getElementById('updateBanner').classList.remove('hidden');
+          }
+        });
+      });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+  });
+  document.getElementById('updateBanner').addEventListener('click', () => {
+    navigator.serviceWorker.controller?.postMessage('skipWaiting');
+  });
+}
+</script>
+</body>
+</html>
