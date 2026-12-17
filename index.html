@@ -189,6 +189,13 @@ textarea.colLabelInput {
   .printSectionTitle{font-size:14px;font-weight:700;margin:14px 0 6px;border-bottom:2px solid #333;padding-bottom:3px;}
   .printFootnote{font-size:9.5px;color:#666;margin-top:4px;}
   .pageBreak{page-break-before:always;}
+  table.nameListTable{width:100%;border-collapse:collapse;font-size:11px;}
+  table.nameListTable th{text-align:left;border-bottom:2px solid #333;padding:3px 6px;}
+  table.nameListTable td{height:var(--rowh,8mm);padding:0 6px;border-bottom:1px solid #888;vertical-align:middle;}
+  table.nameListTable th:nth-child(1), table.nameListTable td:nth-child(1){width:30mm;white-space:nowrap;}
+  table.nameListTable th:nth-child(2), table.nameListTable td:nth-child(2){width:36mm;white-space:nowrap;}
+  table.nameListTable th:nth-child(3), table.nameListTable td:nth-child(3){border-left:1px solid #333;}
+  table.nameListTable tr{page-break-inside:avoid;}
 }
 </style>
 </head>
@@ -259,6 +266,10 @@ textarea.colLabelInput {
     <button data-tab="hilfe">❓ Hilfe</button>
   </nav>
 
+<!-- Update-Banner -->
+<div id="updateBanner" class="hidden" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#2e9e5b;color:#fff;text-align:center;padding:13px 16px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);">
+  🔄 Neue Version bereit – antippen zum Aktualisieren
+</div>
   <main>
     <!-- SCHÜLER -->
     <section id="tab-schueler" class="card">
@@ -337,8 +348,9 @@ textarea.colLabelInput {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="btnPrint">🖨️ Drucken</button>
         <button class="btn secondary" id="btnPdf">📄 PDF erzeugen</button>
+        <button class="btn secondary" id="btnPrintNames">📝 Nur Namenliste drucken</button>
       </div>
-      <p class="muted" style="margin-top:10px;">"Drucken" öffnet den Systemdruckdialog (dort kann auch als PDF gesichert werden). "PDF erzeugen" erstellt direkt eine PDF-Datei zum Speichern – ganz ohne Druckdialog.</p>
+      <p class="muted" style="margin-top:10px;">"Drucken" öffnet den Systemdruckdialog (dort kann auch als PDF gesichert werden). "PDF erzeugen" erstellt direkt eine PDF-Datei zum Speichern – ganz ohne Druckdialog. "Nur Namenliste drucken" erzeugt eine Seite ohne Noten mit allen Schülern (Reihenfolge und Sortierung wie in der Notentabelle) und einer breiten Spalte für Notizen.</p>
 
       <h3 style="margin-top:20px;">Vorschau (Bildschirm)</h3>
       <div id="previewArea"></div>
@@ -1051,6 +1063,18 @@ textarea.colLabelInput {
     });
   }
 
+  function getDisplayStudents() {
+    const list = [...state.students];
+    if (viewState.sortBy) {
+      list.sort((a, b) => {
+        const av = (a[viewState.sortBy] || "").toLowerCase();
+        const bv = (b[viewState.sortBy] || "").toLowerCase();
+        return viewState.sortDir === "asc" ? av.localeCompare(bv, "de") : bv.localeCompare(av, "de");
+      });
+    }
+    return list;
+  }
+
   function renderGradeBody(hjKey) {
     const table = $(`#gradeTable_${hjKey}`);
     const cats = activeCats(hjKey);
@@ -1059,14 +1083,7 @@ textarea.colLabelInput {
     cats.forEach(c => totalCols += state.grades[hjKey][c].length);
 
     // Sortierung anwenden
-    let displayStudents = [...state.students];
-    if (viewState.sortBy) {
-      displayStudents.sort((a, b) => {
-        const av = (a[viewState.sortBy] || "").toLowerCase();
-        const bv = (b[viewState.sortBy] || "").toLowerCase();
-        return viewState.sortDir === "asc" ? av.localeCompare(bv, "de") : bv.localeCompare(av, "de");
-      });
-    }
+    const displayStudents = getDisplayStudents();
 
     const first = viewState.nameOrder === "vn" ? "vorname" : "nachname";
     const second = viewState.nameOrder === "vn" ? "nachname" : "vorname";
@@ -1261,6 +1278,38 @@ textarea.colLabelInput {
 
   $("#btnPrint").addEventListener("click", () => {
     $("#printArea").innerHTML = buildReportHTML(true);
+    window.print();
+  });
+
+  function buildNameListHTML() {
+    const m = state.meta;
+    const students = getDisplayStudents();
+    const nv = viewState.nameOrder === "nv";
+    const f1 = nv ? "nachname" : "vorname", f2 = nv ? "vorname" : "nachname";
+    const l1 = nv ? "Nachname" : "Vorname", l2 = nv ? "Vorname" : "Nachname";
+    // Zeilenhöhe so wählen, dass alles auf eine A4-Seite passt (ca. 225 mm verfügbar)
+    const rowMm = Math.max(5, Math.min(9, Math.floor(225 / Math.max(students.length + 1, 1) * 10) / 10));
+    let rows = students.map(st =>
+      `<tr><td>${escapeHtml(st[f1])}</td><td>${escapeHtml(st[f2])}</td><td></td></tr>`).join("");
+    if (!rows) rows = `<tr><td colspan="3">Keine Schüler vorhanden.</td></tr>`;
+    return `<div class="printHeader">
+      <h1>Namenliste</h1>
+      <div class="sub">Erstellt am ${new Date().toLocaleDateString("de-DE")}</div>
+    </div>
+    <table class="printMetaTable"><tr>
+      <td><b>Klasse:</b> ${escapeHtml(m.klasse) || "–"}</td>
+      <td><b>Fach:</b> ${escapeHtml(m.fach) || "–"}</td>
+      <td><b>Kürzel:</b> ${escapeHtml(m.kuerzel) || "–"}</td>
+      <td><b>Jahrgang:</b> ${escapeHtml(m.jahrgang) || "–"}</td>
+    </tr></table>
+    <table class="nameListTable" style="--rowh:${rowMm}mm;">
+      <thead><tr><th>${l1}</th><th>${l2}</th><th>Notizen</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  $("#btnPrintNames").addEventListener("click", () => {
+    $("#printArea").innerHTML = buildNameListHTML();
     window.print();
   });
 

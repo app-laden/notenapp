@@ -2,7 +2,7 @@
    Strategie: Netzwerk zuerst, bei Offline → Cache-Fallback.
    Cache-Name hochzählen → erzwingt Update bei nächstem Aufruf mit Netz.
 */
-const CACHE = 'notenapp-v2';
+const CACHE = 'notenapp-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
