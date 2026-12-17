@@ -167,6 +167,8 @@ textarea.colLabelInput {
 #importPreviewTable td{padding:4px 8px;border:1px solid var(--border);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
 #importPreviewTable tr:first-child td.hdr{background:#eef2f9;font-weight:600;}
 
+.appVersion{font-size:12px;font-weight:600;color:var(--muted);margin-left:6px;vertical-align:middle;}
+
 /* ---------- Print ---------- */
 #printArea{display:none;}
 @media print{
@@ -189,22 +191,20 @@ textarea.colLabelInput {
   .printSectionTitle{font-size:14px;font-weight:700;margin:14px 0 6px;border-bottom:2px solid #333;padding-bottom:3px;}
   .printFootnote{font-size:9.5px;color:#666;margin-top:4px;}
   .pageBreak{page-break-before:always;}
-  table.nameListTable{width:100%;border-collapse:collapse;font-size:11px;}
-  table.nameListTable th{text-align:left;border-bottom:2px solid #333;padding:3px 6px;}
-  table.nameListTable td{height:var(--rowh,8mm);padding:0 6px;border-bottom:1px solid #888;vertical-align:middle;}
-  table.nameListTable th:nth-child(1), table.nameListTable td:nth-child(1){width:30mm;white-space:nowrap;}
-  table.nameListTable th:nth-child(2), table.nameListTable td:nth-child(2){width:36mm;white-space:nowrap;}
-  table.nameListTable th:nth-child(3), table.nameListTable td:nth-child(3){border-left:1px solid #333;}
-  table.nameListTable tr{page-break-inside:avoid;}
 }
 </style>
 </head>
 <body>
 
+<!-- Update-Banner -->
+<div id="updateBanner" class="hidden" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#2e9e5b;color:#fff;text-align:center;padding:13px 16px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);">
+  🔄 Neue Version bereit – antippen zum Aktualisieren
+</div>
+
 <!-- ===================== LOCK SCREEN ===================== -->
 <div id="lockScreen">
   <div class="lockBox">
-    <h1>🔒 Notenapp</h1>
+    <h1>🔒 Notenapp <span class="appVersion">V1.2</span></h1>
     <p id="lockSubtitle">Es werden keine Daten dauerhaft auf diesem Gerät gespeichert. Importiere eine
       vorhandene verschlüsselte Datei oder beginne eine neue Klasse. Nach jeder Änderung bitte erneut
       exportieren, um nichts zu verlieren.</p>
@@ -232,7 +232,7 @@ textarea.colLabelInput {
 <!-- ===================== APP ===================== -->
 <div id="app" class="hidden">
   <header class="topbar">
-    <h1>📊 Notenapp</h1>
+    <h1>📊 Notenapp <span class="appVersion">V1.2</span></h1>
     <div class="meta-row">
       <label>Klasse<input id="metaKlasse" placeholder="z.B. bk1"></label>
       <label>Fach<input id="metaFach" placeholder="z.B. Bk"></label>
@@ -266,10 +266,6 @@ textarea.colLabelInput {
     <button data-tab="hilfe">❓ Hilfe</button>
   </nav>
 
-<!-- Update-Banner -->
-<div id="updateBanner" class="hidden" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#2e9e5b;color:#fff;text-align:center;padding:13px 16px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);">
-  🔄 Neue Version bereit – antippen zum Aktualisieren
-</div>
   <main>
     <!-- SCHÜLER -->
     <section id="tab-schueler" class="card">
@@ -348,9 +344,9 @@ textarea.colLabelInput {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="btnPrint">🖨️ Drucken</button>
         <button class="btn secondary" id="btnPdf">📄 PDF erzeugen</button>
-        <button class="btn secondary" id="btnPrintNames">📝 Nur Namenliste drucken</button>
+        <button class="btn secondary" id="btnPrintNames">📝 Nur Namenliste als PDF</button>
       </div>
-      <p class="muted" style="margin-top:10px;">"Drucken" öffnet den Systemdruckdialog (dort kann auch als PDF gesichert werden). "PDF erzeugen" erstellt direkt eine PDF-Datei zum Speichern – ganz ohne Druckdialog. "Nur Namenliste drucken" erzeugt eine Seite ohne Noten mit allen Schülern (Reihenfolge und Sortierung wie in der Notentabelle) und einer breiten Spalte für Notizen.</p>
+      <p class="muted" style="margin-top:10px;">"Drucken" öffnet den Systemdruckdialog (dort kann auch als PDF gesichert werden). "PDF erzeugen" erstellt direkt eine PDF-Datei zum Speichern – ganz ohne Druckdialog. "Nur Namenliste als PDF" erzeugt eine Seite ohne Noten mit allen Schülern (Reihenfolge und Sortierung wie in der Notentabelle) und einer breiten Spalte für Notizen. Gedruckt wird die PDF-Datei anschließend z. B. über das Teilen-Menü / Kontextmenü (Drucken).</p>
 
       <h3 style="margin-top:20px;">Vorschau (Bildschirm)</h3>
       <div id="previewArea"></div>
@@ -424,13 +420,14 @@ textarea.colLabelInput {
 
       <h3 style="margin-top:16px;">ℹ️ Über diese App</h3>
       <p style="line-height:1.7;margin:4px 0 8px;">
+        <strong>Notenapp Version 1.2</strong><br>
         Private, kostenlose App ohne Werbung.<br>
         Kontakt und Rückmeldungen: <a href="https://github.com/app-laden" target="_blank" style="color:var(--accent)">github.com/app-laden</a>
       </p>
     </section>
   </main>
 
-  <footer class="note">Alle Daten werden lokal und verschlüsselt auf diesem Gerät gespeichert.</footer>
+  <footer class="note">Notenapp V1.2 · Alle Daten werden lokal und verschlüsselt auf diesem Gerät gespeichert.</footer>
 </div>
 
 <!-- ===================== KOMMENTAR-TOOLTIP ===================== -->
@@ -1281,36 +1278,11 @@ textarea.colLabelInput {
     window.print();
   });
 
-  function buildNameListHTML() {
-    const m = state.meta;
-    const students = getDisplayStudents();
-    const nv = viewState.nameOrder === "nv";
-    const f1 = nv ? "nachname" : "vorname", f2 = nv ? "vorname" : "nachname";
-    const l1 = nv ? "Nachname" : "Vorname", l2 = nv ? "Vorname" : "Nachname";
-    // Zeilenhöhe so wählen, dass alles auf eine A4-Seite passt (ca. 225 mm verfügbar)
-    const rowMm = Math.max(5, Math.min(9, Math.floor(225 / Math.max(students.length + 1, 1) * 10) / 10));
-    let rows = students.map(st =>
-      `<tr><td>${escapeHtml(st[f1])}</td><td>${escapeHtml(st[f2])}</td><td></td></tr>`).join("");
-    if (!rows) rows = `<tr><td colspan="3">Keine Schüler vorhanden.</td></tr>`;
-    return `<div class="printHeader">
-      <h1>Namenliste</h1>
-      <div class="sub">Erstellt am ${new Date().toLocaleDateString("de-DE")}</div>
-    </div>
-    <table class="printMetaTable"><tr>
-      <td><b>Klasse:</b> ${escapeHtml(m.klasse) || "–"}</td>
-      <td><b>Fach:</b> ${escapeHtml(m.fach) || "–"}</td>
-      <td><b>Kürzel:</b> ${escapeHtml(m.kuerzel) || "–"}</td>
-      <td><b>Jahrgang:</b> ${escapeHtml(m.jahrgang) || "–"}</td>
-    </tr></table>
-    <table class="nameListTable" style="--rowh:${rowMm}mm;">
-      <thead><tr><th>${l1}</th><th>${l2}</th><th>Notizen</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  }
-
-  $("#btnPrintNames").addEventListener("click", () => {
-    $("#printArea").innerHTML = buildNameListHTML();
-    window.print();
+  $("#btnPrintNames").addEventListener("click", async () => {
+    if (state.students.length === 0) { alert("Es sind noch keine Schüler angelegt."); return; }
+    const blob = buildPdfNameList();
+    const base = currentFileBase("_Namenliste").replace(/_Namenliste$/, "");
+    await saveFile(blob, withExt(base + "_Namenliste", "pdf"));
   });
 
   $("#btnPdf").addEventListener("click", async () => {
@@ -1381,6 +1353,69 @@ textarea.colLabelInput {
 
     const full = parts.join("");
     return new Blob([encodeLatin1(full)], { type: "application/pdf" });
+  }
+
+  // Namenliste ohne Noten: A4 hoch, Kopf mit Klasseninfos, zwei Namensspalten
+  // (Reihenfolge/Sortierung wie in der Notentabelle) + breite Notizen-Spalte.
+  function buildPdfNameList() {
+    const PAGE_W = 595, PAGE_H = 842;   // A4 hoch (Punkt)
+    const MARGIN = 40;
+    const NAME1_W = 110, NAME2_W = 130;
+    const TOP_Y = PAGE_H - MARGIN, BOTTOM_Y = MARGIN;
+    const m = state.meta;
+    const students = getDisplayStudents();
+    const nv = viewState.nameOrder === "nv";
+    const f1 = nv ? "nachname" : "vorname", f2 = nv ? "vorname" : "nachname";
+    const l1 = nv ? "Nachname" : "Vorname", l2 = nv ? "Vorname" : "Nachname";
+    const X1 = MARGIN, X2 = X1 + NAME1_W, X3 = X2 + NAME2_W, XEND = PAGE_W - MARGIN;
+
+    const pages = [];
+    let ops = [];
+    const text = (x, y, size, str, bold) =>
+      ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} Tm (${pdfEscape(str)}) Tj ET`);
+    const line = (x1, y1, x2, y2, w) =>
+      ops.push(`${w} w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S`);
+    const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "." : s; };
+
+    // Kopf (nur Seite 1)
+    let y = TOP_Y;
+    text(MARGIN, y - 14, 16, "Namenliste", true);
+    text(MARGIN, y - 30, 9, `Erstellt am ${new Date().toLocaleDateString("de-DE")}`, false);
+    text(MARGIN, y - 46, 9, `Klasse: ${m.klasse || "-"}   Fach: ${m.fach || "-"}   Kürzel: ${m.kuerzel || "-"}   Jahrgang: ${m.jahrgang || "-"}`, false);
+    y -= 62;
+
+    // Zeilenhöhe so wählen, dass alle Schüler auf eine Seite passen (max 26, min 14 pt)
+    const HEAD_H = 20;
+    const rowH = Math.max(14, Math.min(26, (y - BOTTOM_Y - HEAD_H) / Math.max(students.length, 1)));
+
+    function drawHead(yTop) {
+      text(X1 + 4, yTop - 14, 10, l1, true);
+      text(X2 + 4, yTop - 14, 10, l2, true);
+      text(X3 + 6, yTop - 14, 10, "Notizen", true);
+      line(X1, yTop - HEAD_H, XEND, yTop - HEAD_H, 1.2);
+      return yTop - HEAD_H;
+    }
+
+    let tableTop = y;
+    y = drawHead(y);
+    let segTop = tableTop;           // Anfang der senkrechten Linie auf dieser Seite
+
+    students.forEach(st => {
+      if (y - rowH < BOTTOM_Y) {     // nur bei sehr vielen Schülern: Folgeseite
+        line(X3, segTop, X3, y, 0.8);
+        pages.push({ width: PAGE_W, height: PAGE_H, content: ops.join("\n") });
+        ops = [];
+        segTop = TOP_Y;
+        y = drawHead(TOP_Y);
+      }
+      text(X1 + 4, y - rowH / 2 - 3.5, 10, cut(st[f1], 22), false);
+      text(X2 + 4, y - rowH / 2 - 3.5, 10, cut(st[f2], 26), false);
+      y -= rowH;
+      line(X1, y, XEND, y, 0.6);
+    });
+    line(X3, segTop, X3, y, 0.8);    // senkrechte Linie nach den Namen
+    pages.push({ width: PAGE_W, height: PAGE_H, content: ops.join("\n") });
+    return buildPdfBlob(pages);
   }
 
   // Baut den kompletten Notenübersicht-Report als eigenständige PDF-Datei
@@ -2135,23 +2170,34 @@ ${wbRelEntries}
 
 </script>
 <script>
-// Service Worker: Offline-Nutzung + automatische Update-Erkennung
+// Service Worker: Offline-Nutzung + Update nur auf Wunsch des Nutzers
 if ('serviceWorker' in navigator) {
+  let userRequestedUpdate = false;
+  const banner = document.getElementById('updateBanner');
+  const showBanner = () => banner.classList.remove('hidden');
+
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
+      // Neue Version wartet evtl. schon seit einem früheren Start
+      if (reg.waiting && navigator.serviceWorker.controller) showBanner();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            document.getElementById('updateBanner').classList.remove('hidden');
-          }
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showBanner();
         });
       });
+      banner.addEventListener('click', () => {
+        const unsaved = !document.getElementById('unsavedBadge').classList.contains('hidden');
+        if (unsaved && !confirm('Es gibt ungespeicherte Änderungen. Beim Aktualisieren gehen sie verloren.\n\nErst „Abbrechen", dann verschlüsselt exportieren – oder jetzt trotzdem aktualisieren?')) return;
+        userRequestedUpdate = true;
+        if (reg.waiting) reg.waiting.postMessage('skipWaiting');
+        else window.location.reload();
+      });
     }).catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
   });
-  document.getElementById('updateBanner').addEventListener('click', () => {
-    navigator.serviceWorker.controller?.postMessage('skipWaiting');
+  // Neu laden NUR, wenn der Nutzer die Leiste angetippt hat
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (userRequestedUpdate) window.location.reload();
   });
 }
 </script>

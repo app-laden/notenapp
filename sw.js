@@ -1,12 +1,12 @@
-/* Notenapp Service Worker – v2 (GitHub Pages)
+/* Notenapp Service Worker – V1.2 (GitHub Pages)
    Strategie: Netzwerk zuerst, bei Offline → Cache-Fallback.
    Cache-Name hochzählen → erzwingt Update bei nächstem Aufruf mit Netz.
 */
-const CACHE = 'notenapp-v3';
+const CACHE = 'notenapp-v1.2';
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
+// Kein automatisches skipWaiting: Die neue Version wartet, bis der Nutzer
+// in der App auf die grüne Leiste tippt (siehe message-Handler unten).
+self.addEventListener('install', () => {});
 
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Update-Signal der Seite: sofort aktivieren
+// Update-Signal der Seite (Nutzer hat die Leiste angetippt): jetzt aktivieren
 self.addEventListener('message', e => {
   if (e.data === 'skipWaiting') self.skipWaiting();
 });
